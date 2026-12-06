@@ -1,0 +1,1 @@
+div(on_hover = "hover()") { "Hello" }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div onmouseenter="hover()">Hello</div></body></html>

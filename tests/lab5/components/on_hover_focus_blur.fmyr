@@ -1,1 +1,0 @@
-div(on_hover = "hover()", on_focus = "focus()", on_blur = "blur()") { "Hello" }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div onmouseover="hover()" onfocus="focus()" onblur="blur()">Hello</div></body></html>

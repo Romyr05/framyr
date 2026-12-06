@@ -1,0 +1,1 @@
+div(on_focus = "focus()") { "x" }   # expect error: on_focus is not supported on div.

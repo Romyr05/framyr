@@ -29,15 +29,13 @@ pub const COMMON_ATTRIBUTES: &[&str] = &[
     "id", "class", "align", "padding", "margin", "height", "width", "color", "border",
 ];
 
-const POINTER_EVENTS: &[&str] = &["on_click", "on_hover", "on_focus", "on_blur"];
-const FORM_EVENTS: &[&str] = &[
-    "on_click",
-    "on_hover",
-    "on_focus",
-    "on_blur",
-    "on_change",
-    "on_submit",
-];
+// Hover and click work on anything with a tag. Focus and blur only fire on
+// focusable elements, so they are limited to buttons and form controls.
+const POINTER_EVENTS: &[&str] = &["on_click", "on_hover"];
+const FOCUS_EVENTS: &[&str] = &["on_click", "on_hover", "on_focus", "on_blur"];
+const FORM_EVENTS: &[&str] = &["on_click", "on_hover", "on_focus", "on_blur", "on_change"];
+// `submit` is fired on the form itself, never on its controls.
+const FORM_ELEMENT_EVENTS: &[&str] = &["on_click", "on_hover", "on_submit"];
 
 static DIV: ComponentSpec = ComponentSpec {
     tag: "div",
@@ -56,6 +54,15 @@ static PAR: ComponentSpec = ComponentSpec { tag: "p", ..DIV };
 
 static BUTTON: ComponentSpec = ComponentSpec {
     tag: "button",
+    events: FOCUS_EVENTS,
+    ..DIV
+};
+
+// A form is the only element that accepts on_submit; the browser fires submit
+// on the form and bubbles it outward, not into the controls inside it.
+static FORM: ComponentSpec = ComponentSpec {
+    tag: "form",
+    events: FORM_ELEMENT_EVENTS,
     ..DIV
 };
 
@@ -198,6 +205,7 @@ pub fn spec(kind: TokenType) -> Option<&'static ComponentSpec> {
         TokenType::Option => Some(&OPTION),
         TokenType::Icon => Some(&ICON),
         TokenType::Image => Some(&IMAGE),
+        TokenType::Form => Some(&FORM),
         TokenType::List => Some(&LIST),
         TokenType::Item => Some(&ITEM),
         TokenType::Grid => Some(&GRID),

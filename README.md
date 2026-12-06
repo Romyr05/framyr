@@ -72,6 +72,7 @@ code --install-extension extensions/framyr-0.1.0.vsix
 | `button`               | `<button>`                                                                   |
 | `box`                  | `<div>` with a default `border:1px solid;`, which a `border` attribute overrides |
 | `image`                | `<img>`; void; `src` and `alt` become HTML attributes                       |
+| `form`                 | `<form>`; the only element that accepts `on_submit`                         |
 | `input`                | `<input>`, `type="text"` by default; void                                    |
 | `checkbox`             | `<input type="checkbox">`; void                                              |
 | `radio`                | `<input type="radio">`; void                                                 |
@@ -100,9 +101,9 @@ Void elements (`input`, `checkbox`, `radio`, `slider`, `image`) take no `{ ... }
 | `margin`                     | like `padding`, but a negative number is allowed                                    |
 | `border`                     | a number `n` becomes `npx solid`; a string is raw CSS (`"1px dashed red"`)          |
 | `on_click`                   | inline JavaScript click handler (see [on_click](#on_click))                         |
-| `on_hover`, `on_focus`, `on_blur` | inline JavaScript handlers, emitted as `onmouseover`, `onfocus`, and `onblur`   |
+| `on_hover`, `on_focus`, `on_blur` | inline JavaScript handlers, emitted as `onmouseenter`, `onfocus`, and `onblur`; focus/blur only on buttons and form controls |
 | `on_change`                  | inline JavaScript change handler on form controls (see [on_change](#on_change))     |
-| `on_submit`                  | inline JavaScript submit handler on form controls (see [on_submit](#on_submit))     |
+| `on_submit`                  | inline JavaScript submit handler on `form` (see [on_submit](#on_submit))            |
 | `src`                        | on `image`, an HTML `src` attribute; on `script`, `style`, and `stylesheet`, a file inlined as the element's content |
 
 - Applies to: every element with a tag of its own, including `box`, `image`, and the native components. `script`, `style`, and `stylesheet` accept only `src`
@@ -556,24 +557,27 @@ dropdown(on_change = "applyFilter()") {
 
 ### on_hover, on_focus, and on_blur
 
-- Allowed on: the same tagged elements as `on_click`, plus the form controls (`input`, `checkbox`, `radio`, `slider`, `dropdown`)
-- Value and output: the same rules as `on_click`, emitted as double-quoted `onmouseover`, `onfocus`, and `onblur` attributes
-- Focus and blur only fire on elements the browser considers focusable, which usually means form controls
+- `on_hover`: allowed on every element with a tag of its own, like `on_click`
+- `on_focus` and `on_blur`: allowed on `button` and the form controls (`input`, `checkbox`, `radio`, `slider`, `dropdown`)
+- Value and output: the same rules as `on_click`, emitted as double-quoted `onmouseenter`, `onfocus`, and `onblur` attributes
+- `onmouseenter` fires once when the pointer enters the element, while focus and blur require an element the browser can focus
 
 ```
 div(on_hover = "highlight(this)") { "Hover me" }
 input(name = "user", on_focus = "selectAll(this)", on_blur = "saveUser(event.target.value)")
+button(on_focus = "ready()") { "Submit" }
 ```
 
 ### on_submit
 
-- Allowed on: `input`, `checkbox`, `radio`, `slider`, and `dropdown`, matching `on_change`
+- Allowed on: `form` only. Other elements report `on_submit is not supported on div.` (exit 65)
 - Value and output: the same rules as `on_click`, emitted as a double-quoted `onsubmit` attribute
-- The browser fires `submit` on a `<form>`; Framyr has no `form` element yet, so use this when the generated markup is placed inside one by the surrounding page
+- The browser fires `submit` on the `<form>` element and bubbles it outward, so a handler on a control inside the form would never run
+- A form commonly holds an `input(type = "submit")` to trigger submission
 
 ```
-dropdown(name = "filter", on_submit = "applyFilter()") {
-  option(value = "all") { "All" }
+form(on_submit = "applyFilter()") {
+  input(type = "submit", value = "Apply")
 }
 ```
 
@@ -696,7 +700,7 @@ Natives are written in Rust and bound one scope outside the global scope before 
 ```
 
 - Scanner, parser, and runtime diagnostics include a one-based source line
-- The REPL prints errors to stderr and returns to the prompt; its global bindings survive. A form may span lines while a `{`, `(`, string, or block comment is still open, with `..` as the continuation prompt
+- The REPL prints errors to stderr and returns to the prompt; its global bindings survive. A form may span lines while a `{`, `(`, string, or block comment is still open, with `..` as the continuation prompt. A blank continuation line abandons an unterminated form and reports its error, so a typo cannot trap the session
 
 | Failure                                                       | Exit code |
 | ------------------------------------------------------------- | --------- |
@@ -868,8 +872,7 @@ This writes `examples/interactive.html` with `<html lang="en">`, a `<title>`, an
 
 ## Known limitations
 
-- **REPL editing is minimal.** Input is not editable or recallable, and a form still waiting for its closing `}` or `)` must be finished or abandoned with EOF/`Ctrl-D`.
-- **Parse errors have no line numbers** (#75). They name the token but not where it is.
+- **REPL editing is minimal.** Input is not editable or recallable, and a blank line abandons a form still waiting for its closing `}` or `)`.
 - **Image sources are not fetched or checked.** `src` is written as given, so a missing or remote file is the browser's problem, not a build error.
 - **Event handlers are inline only.** A handler must be a JavaScript string or script component, not a Framyr function, and inline handlers may be blocked by a strict Content Security Policy.
 - **`dropdown` and `list` don't check their children.** `option` and `item` give the intended HTML, but other children are written as-is.
@@ -893,7 +896,7 @@ This writes `examples/interactive.html` with `<html lang="en">`, a `<title>`, an
 | Lab 4             | Mutable bindings, lexical body scopes, explicit printing, file execution, and scoped button colors. |
 | Lab 5             | `render(element, title = ..., lang = ...)` customizes the document wrapper and ends interpretation; `script() {}` embeds raw JavaScript; `style() {}` embeds CSS into `<head>`; `src` inlines linked `.js`/`.css` files; all scripts move to the end of `<body>`. |
 | Components        | Element literals are expressions; `let`/assignment can bind any component; component values are inserted raw as children; `render` accepts an element or component variable; script components retain raw JavaScript. |
-| Events            | `on_click`, `on_hover`, `on_focus`, and `on_blur` emit inline handlers on ordinary tag components; `on_change` and `on_submit` do the same for form controls. |
+| Events            | `on_click` and `on_hover` emit inline handlers on ordinary tag components; `on_focus` and `on_blur` emit on buttons and form controls; `on_change` does the same for form controls; the new `form` element accepts `on_submit`. |
 | Functions         | `function` declarations and expressions, calls with arity checks, `return`, lexical scope with closures that capture variables, a 1000-call depth limit, and natives `print`, `to_string`, `length`, `type_of` (`print` is now a native call, not a statement). |
 | Robustness        | String escapes `\" \\ \n \t \$` (raw inside `script`/`style`), a 1000-level nesting limit, `${name}` string interpolation, elements inside `if`/`while`, `const` declarations. |
 | Styling           | `id` and `class` emit HTML attributes; `align`, `padding`, `margin`, `height`, `width`, `border`, and `color` emit CSS; numbers become pixels for lengths. Added `stylesheet()` as an alias for `style()`. |

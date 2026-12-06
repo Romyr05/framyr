@@ -133,3 +133,4 @@
     ```
 6. `on_change` emits `onchange` and accepts a string or script component on form controls.
 7. Removed "yet" from unsupported-feature error messages, e.g. `on_click is not supported on script.` and `Operator not supported.`
+8. `form` renders `<form>` and is the only element that accepts `on_submit`. `on_click` and `on_hover` work on every tagged component; `on_focus` and `on_blur` are limited to buttons and form controls, which are the elements a browser can focus.

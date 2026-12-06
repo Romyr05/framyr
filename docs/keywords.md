@@ -1,5 +1,5 @@
 ### Components
-box, button, checkbox, column, div, dropdown, grid, icon, image, input, item, list, option, par, radio, row, script, slider, style, stylesheet, text
+box, button, checkbox, column, div, dropdown, form, grid, icon, image, input, item, list, option, par, radio, row, script, slider, style, stylesheet, text
 
 `stylesheet` is an alias for `style`; both collect CSS into `<head>`. `box` is a
 `div` with a default `border:1px solid;`. `input`, `checkbox`, `radio`, and
@@ -9,14 +9,14 @@ box, button, checkbox, column, div, dropdown, grid, icon, image, input, item, li
 align, padding, margin, width, height, color, border, id, class, src
 
 ### Component options
-checked, columns, disabled, gap, label, max, min, multiple, name, placeholder,
+alt, checked, columns, disabled, gap, label, max, min, multiple, name, placeholder,
 readonly, required, rows, selected, step, type, value
 
 These names are contextual: they are only attributes on the component that
 accepts them, and remain usable as ordinary variable names elsewhere.
 
 ### Interactivity
-on_change, on_click
+on_blur, on_change, on_click, on_focus, on_hover, on_submit
 
 ### Control
 const, else, function, if, let, return, while

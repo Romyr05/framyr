@@ -88,7 +88,7 @@ A new keyword or element usually touches several places:
 6. `extensions/syntaxes/framyr.tmLanguage.json`: highlighting, then
    `python3 extensions/check_keywords.py` to confirm it matches
 
-Changelog rows go in the README table under [Changelog](../README.md#changelog):
+Changelog rows go in the README table under [Changelog](README.md#changelog):
 one row per lab activity, in the order the work landed.
 
 ## Pull requests

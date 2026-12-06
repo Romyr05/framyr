@@ -35,9 +35,21 @@ pub fn run() -> io::Result<()> {
         }
 
         line += 1;
+        let continuing = !command.is_empty();
         if command.is_empty() {
             form_start = line;
         }
+
+        // A blank continuation line abandons a form that never closed, so a
+        // stray '(' or '{' cannot trap the session. Inside a multi-line string
+        // or block comment the blank line is content and keeps the form alive.
+        if continuing && input.trim().is_empty() && !inside_multiline_literal(&command, form_start)
+        {
+            eval_line(&command, &mut env, form_start);
+            command.clear();
+            continue;
+        }
+
         command.push_str(&input);
 
         if needs_more_input(&command, form_start) {
@@ -90,4 +102,18 @@ fn needs_more_input(src: &str, first_line: usize) -> bool {
         }
     }
     depth > 0
+}
+
+// True when the only reason the form is still open is a string or block comment
+// that has not ended yet. A blank line inside one is part of the form, not a
+// signal to abandon it.
+fn inside_multiline_literal(src: &str, first_line: usize) -> bool {
+    let (_, errors) = Tokenizer::starting_at(src, first_line).scan();
+    !errors.is_empty()
+        && errors.iter().all(|error| {
+            matches!(
+                error,
+                ScanError::UnterminatedString { .. } | ScanError::UnterminatedComment { .. }
+            )
+        })
 }

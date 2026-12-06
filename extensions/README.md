@@ -23,8 +23,9 @@ This extension only colours code. To run `.fmyr` files, build the interpreter fr
 ## Keeping keywords in sync
 
 `extensions/check_keywords.py` compares the grammar's keyword, element, and
-attribute lists with `src/keyword_list.rs`. CI runs it, so a keyword added to
-the interpreter without a grammar update (or the reverse) fails the build.
+attribute lists with `src/keyword_list.rs` and `src/components.rs`. CI runs it,
+so a keyword, event, or component option added to the interpreter without a
+grammar update (or the reverse) fails the build.
 
 ```bash
 python3 extensions/check_keywords.py

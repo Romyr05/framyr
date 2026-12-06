@@ -45,6 +45,7 @@ pub enum TokenType {
     Box,
     Text,
     Image,
+    Form,
     Div,
     Paragraph,
     Input,

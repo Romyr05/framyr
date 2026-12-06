@@ -46,7 +46,9 @@ Do not pass the filename as an argument: `./run file` selects file execution,
 which exits on an error and suppresses bare expression values. Comments describe
 expected values and diagnostics; they do not run assertions. Ignore the `>`
 prompts when comparing output. Runtime diagnostics also include the session line
-number. At EOF the REPL exits successfully after reporting individual input errors.
+number. A blank continuation line abandons an unfinished form and reports its
+error, so the session keeps its bindings. At EOF the REPL exits successfully
+after reporting individual input errors.
 
 Run each demonstration in a fresh session:
 
@@ -59,6 +61,7 @@ Run each demonstration in a fresh session:
 | `manual/failed_initializer.repl` | `missing` and `fresh` are undefined. A later declaration of fresh works; values are 9 and 8. |
 | `manual/static_error.repl` | The malformed submission is rejected; fresh remains undefined, while saved is still 8. |
 | `manual/multiline.repl` | A `div() {` body entered over several lines renders the red button, and the continuation prompt is `..`. After the body closes, `shade` is still blue: the body's binding did not leak. |
+| `manual/blank_line_cancel.repl` | After the unterminated `print((x)`, a blank continuation line reports the error; `x` is still 5 and the session continues. |
 
 These checks demonstrate that restoring the active scope does not roll back outer
 assignments, that body-local bindings are gone after both success and failure,
