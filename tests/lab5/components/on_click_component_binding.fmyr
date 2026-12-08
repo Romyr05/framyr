@@ -1,3 +1,3 @@
 let handler = script() { "alert('hi')" }
 let b = button(on_click = handler) { "Go" }
-div() { b }   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div><button onclick="alert('hi')">Go</button></div></body></html>
+div() { b }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><button onclick="alert('hi')">Go</button></div></body></html>

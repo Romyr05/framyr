@@ -1,2 +1,2 @@
 # <!-- is written as <\!-- so a later <script> cannot keep the block open past its </script>
-script() { "let s = '<!--<script>'" }   # expect: <!DOCTYPE html><html lang="html"><head></head><body><script>let s = '<\!--<script>'</script></body></html>
+script() { "let s = '<!--<script>'" }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><script>let s = '<\!--<script>'</script></body></html>

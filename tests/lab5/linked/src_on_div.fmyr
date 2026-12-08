@@ -1,1 +1,1 @@
-div(src = "assets/page.css") { }   # expect error: src is only allowed on script, style, or stylesheet, not div.
+div(src = "assets/page.css") { }   # expect error: src is only allowed on script, style, stylesheet, or image, not div.

@@ -90,9 +90,9 @@
     ```
 2. `align`, `padding`, `margin`, `height`, `width`, `border`, and `color` are emitted as CSS. A number becomes pixels for the length attributes; a string is written as CSS as-is. `align` accepts `start`, `center`, or `end`. A number for `border` means `<n>px solid`.
 3. Invalid attribute values are runtime errors (exit 70), and every attribute may appear at most once per element (`Duplicate attribute 'id'.`, exit 65).
-4. `image` rejects attributes because it emits only its contents; `box` now accepts common attributes and renders a `div` with a default border. `script`, `style`, and `stylesheet` accept only `src`.
+4. `image` renders `<img>`, with `src` and `alt` emitted as escaped HTML attributes (#124); `box` accepts common attributes and renders a `div` with a default border. `script`, `style`, and `stylesheet` accept only `src`.
 5. `stylesheet() { ... }` is an alias for `style() { ... }`: both collect CSS into `<head>` and support `src`.
-6. Text inside `box` and `image` is HTML-escaped like other element text. (#87)
+6. Text inside `box` is HTML-escaped like other element text; `image` takes no body, and its `src` and `alt` values are escaped as attributes. (#87, #124)
 
 ### Truthiness
 1. `0`, `-0`, and `""` are falsey, along with `false` and `null`; everything else, including `NaN`, is truthy. (#58)
@@ -133,3 +133,4 @@
     ```
 6. `on_change` emits `onchange` and accepts a string or script component on form controls.
 7. Removed "yet" from unsupported-feature error messages, e.g. `on_click is not supported on script.` and `Operator not supported.`
+8. `form` renders `<form>` and is the only element that accepts `on_submit`. `on_click` and `on_hover` work on every tagged component; `on_focus` and `on_blur` are limited to buttons and form controls, which are the elements a browser can focus.

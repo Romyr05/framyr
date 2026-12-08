@@ -1,1 +1,1 @@
-div() { stylesheet() { "p::before { content: '\201C'; }" } }   # expect: <!DOCTYPE html><html lang="html"><head><style>p::before { content: '\201C'; }</style></head><body><div></div></body></html>
+div() { stylesheet() { "p::before { content: '\201C'; }" } }   # expect: <!DOCTYPE html><html lang="en"><head><style>p::before { content: '\201C'; }</style></head><body><div></div></body></html>

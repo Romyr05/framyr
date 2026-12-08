@@ -109,7 +109,21 @@ pub enum TopLevel<'a> {
 }
 
 impl<'a> Parser<'a> {
-    pub fn new(tokens: Vec<Token<'a>>) -> Self {
+    pub fn new(mut tokens: Vec<Token<'a>>) -> Self {
+        // A trailing newline leaves Eof on the empty line after the last real
+        // token. Parse errors should point at that last line, so normalize the
+        // Eof line here rather than changing the token stream printed by
+        // --tokenize.
+        if let Some(eof) = tokens.last().copied()
+            && eof.token_type == TokenType::Eof
+        {
+            let line = tokens[..tokens.len() - 1]
+                .last()
+                .map_or(eof.line, |token| token.line);
+            if let Some(last) = tokens.last_mut() {
+                last.line = line;
+            }
+        }
         Parser {
             tokens,
             current: 0,
@@ -588,9 +602,9 @@ impl<'a> Parser<'a> {
         if !is_element_keyword(kind.token_type) {
             return Err(ParseError {
                 token: kind,
-                message: "Expected an element keyword (button, box, text, image, div, par, input, \
-                          checkbox, radio, slider, dropdown, icon, list, grid, row, column, \
-                          option, item, script, style, stylesheet)"
+                message: "Expected an element keyword (button, box, text, image, form, div, par, \
+                          input, checkbox, radio, slider, dropdown, icon, list, grid, row, \
+                          column, option, item, script, style, stylesheet)"
                     .to_string(),
             });
         }
@@ -860,7 +874,8 @@ impl<'a> Parser<'a> {
             return Err(ParseError {
                 token: name_token,
                 message: "Expected an attribute name (id, class, align, padding, margin, \
-                          height, width, color, border, on_click, src, or a component option)"
+                          height, width, color, border, an event such as on_click, src, \
+                          or a component option)"
                     .to_string(),
             });
         };
@@ -876,12 +891,15 @@ impl<'a> Parser<'a> {
         }
 
         // src links a file whose text replaces the body, so it only makes sense
-        // on the raw-text elements.
-        if candidate == "src" && !is_raw_text_element(element_kind) {
+        // on the raw-text elements. On an image it is a plain HTML attribute.
+        if candidate == "src"
+            && !is_raw_text_element(element_kind)
+            && element_kind != TokenType::Image
+        {
             return Err(ParseError {
                 token: name_token,
                 message: format!(
-                    "src is only allowed on script, style, or stylesheet, not {}.",
+                    "src is only allowed on script, style, stylesheet, or image, not {}.",
                     element_name(element_kind)
                 ),
             });

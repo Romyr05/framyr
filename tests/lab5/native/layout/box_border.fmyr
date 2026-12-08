@@ -1,1 +1,1 @@
-box(border = 2) { "x" }   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div style="border:1px solid;border:2px solid;">x</div></body></html>
+box(border = 2) { "x" }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div style="border:1px solid;border:2px solid;">x</div></body></html>

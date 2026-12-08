@@ -1,3 +1,3 @@
 let b = box() { "boxed" }
-let i = image() { "image" }
-div() { b i }   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div><div style="border:1px solid;">boxed</div>image</div></body></html>
+let i = image(src = "photo.png")
+div() { b i }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><div style="border:1px solid;">boxed</div><img src="photo.png"></div></body></html>

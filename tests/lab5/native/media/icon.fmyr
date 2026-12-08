@@ -2,4 +2,4 @@ div() {
   icon(name = "star")
   icon(name = "heart", label = "Favorite")
   icon(name = "gear", class = "big")
-}   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div><span class="icon icon-star" aria-hidden="true"></span><span class="icon icon-heart" role="img" aria-label="Favorite"></span><span class="icon icon-gear big" aria-hidden="true"></span></div></body></html>
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><span class="icon icon-star" aria-hidden="true"></span><span class="icon icon-heart" role="img" aria-label="Favorite"></span><span class="icon icon-gear big" aria-hidden="true"></span></div></body></html>

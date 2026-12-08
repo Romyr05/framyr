@@ -53,7 +53,7 @@
         },
         {
           "name": "storage.type.framyr",
-          "match": "\\b(let|function)\\b"
+          "match": "\\b(let|const|function)\\b"
         },
         {
           "name": "keyword.other.render.framyr",
@@ -71,11 +71,11 @@
     },
     "elements": {
       "name": "entity.name.tag.framyr",
-      "match": "\\b(div|text|par|button|box|image|input|checkbox|radio|slider|dropdown|option|icon|list|item|grid|row|column|script|style|stylesheet)\\b"
+      "match": "\\b(div|text|par|button|box|image|form|input|checkbox|radio|slider|dropdown|option|icon|list|item|grid|row|column|script|style|stylesheet)\\b"
     },
     "attributes": {
       "name": "entity.other.attribute-name.framyr",
-      "match": "\\b(id|class|align|padding|margin|height|width|color|border|on_click|on_change|src|title|lang|type|value|placeholder|name|checked|disabled|required|readonly|multiple|selected|min|max|step|columns|rows|gap|label)\\b(?=\\s*=(?!=))"
+      "match": "\\b(id|class|align|padding|margin|height|width|color|border|on_click|on_hover|on_focus|on_blur|on_change|on_submit|src|title|lang|type|value|placeholder|name|alt|checked|disabled|required|readonly|multiple|selected|min|max|step|columns|rows|gap|label)\\b(?=\\s*=(?!=))"
     },
     "natives": {
       "name": "support.function.builtin.framyr",

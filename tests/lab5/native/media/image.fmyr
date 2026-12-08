@@ -1,0 +1,8 @@
+image(
+  src = "logo.png",
+  alt = "Framyr",
+  width = 120,
+  height = 40,
+  class = "logo",
+  on_click = "openHome()"
+)   # expect: <!DOCTYPE html><html lang="en"><head></head><body><img class="logo" style="width:120px;height:40px;" onclick="openHome()" src="logo.png" alt="Framyr"></body></html>

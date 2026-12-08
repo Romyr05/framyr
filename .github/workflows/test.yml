@@ -18,6 +18,9 @@ jobs:
       - name: Run Clippy Linter
         run: cargo clippy --all-targets --all-features -- -D warnings
 
+      - name: Check VS Code grammar keywords
+        run: python3 extensions/check_keywords.py
+
 
       - name: Make scripts executable
         run: chmod +x build.sh run

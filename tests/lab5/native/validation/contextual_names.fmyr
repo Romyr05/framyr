@@ -6,4 +6,4 @@ div() {
   input(name = name, value = value)
   icon(name = "star", label = label)
   slider(name = "s", step = step)
-}   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div><input type="text" name="user" value="7"><span class="icon icon-star" role="img" aria-label="Favorite"></span><input type="range" name="s" step="2"></div></body></html>
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><input type="text" name="user" value="7"><span class="icon icon-star" role="img" aria-label="Favorite"></span><input type="range" name="s" step="2"></div></body></html>

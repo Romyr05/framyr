@@ -2,4 +2,4 @@ let theme = stylesheet() { ".panel { color: red; }" }
 div(class = "panel") {
   theme
   text() { "Hi" }
-}   # expect: <!DOCTYPE html><html lang="html"><head><style>.panel { color: red; }</style></head><body><div class="panel"><h1>Hi</h1></div></body></html>
+}   # expect: <!DOCTYPE html><html lang="en"><head><style>.panel { color: red; }</style></head><body><div class="panel"><h1>Hi</h1></div></body></html>

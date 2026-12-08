@@ -1,4 +1,4 @@
 # an element in a top-level if prints its page, the same as a top-level element (#98)
 if (true) {
-  div() { 1 }   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div>1</div></body></html>
+  div() { 1 }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div>1</div></body></html>
 }

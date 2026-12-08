@@ -18,6 +18,7 @@ pub fn keywords_lookup(word: &str) -> TokenType {
         "box" => TokenType::Box,
         "text" => TokenType::Text,
         "image" => TokenType::Image,
+        "form" => TokenType::Form,
         "div" => TokenType::Div,
         "par" => TokenType::Paragraph,
         "input" => TokenType::Input,
@@ -65,6 +66,7 @@ pub fn is_element_keyword(token_type: TokenType) -> bool {
             | TokenType::Box
             | TokenType::Text
             | TokenType::Image
+            | TokenType::Form
             | TokenType::Div
             | TokenType::Paragraph
             | TokenType::Input
@@ -100,7 +102,10 @@ pub fn is_css_element(token_type: TokenType) -> bool {
 }
 
 pub fn is_event_name(name: &str) -> bool {
-    matches!(name, "on_click" | "on_change")
+    matches!(
+        name,
+        "on_click" | "on_hover" | "on_focus" | "on_blur" | "on_change" | "on_submit"
+    )
 }
 
 pub fn is_attribute_keyword(token_type: TokenType) -> bool {
@@ -126,6 +131,7 @@ pub fn element_name(token_type: TokenType) -> &'static str {
         TokenType::Box => "box",
         TokenType::Text => "text",
         TokenType::Image => "image",
+        TokenType::Form => "form",
         TokenType::Div => "div",
         TokenType::Paragraph => "par",
         TokenType::Input => "input",
@@ -168,7 +174,11 @@ pub fn attribute_name(token_type: TokenType) -> &'static str {
 pub fn event_html_name(name: &str) -> &'static str {
     match name {
         "on_click" => "onclick",
+        "on_hover" => "onmouseenter",
+        "on_focus" => "onfocus",
+        "on_blur" => "onblur",
         "on_change" => "onchange",
+        "on_submit" => "onsubmit",
         _ => "?event",
     }
 }

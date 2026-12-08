@@ -2,4 +2,4 @@
 let c = div() {
   if (false) { text() { "no" } } else { text() { "yes" } }
 }
-par() { c }   # expect: <!DOCTYPE html><html lang="html"><head></head><body><p><div><h1>yes</h1></div></p></body></html>
+par() { c }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><p><div><h1>yes</h1></div></p></body></html>

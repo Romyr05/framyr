@@ -1,4 +1,4 @@
 dropdown(multiple = true) {
   option() { "A" }
   option(value = "b", selected = false) { "B" }
-}   # expect: <!DOCTYPE html><html lang="html"><head></head><body><select multiple><option>A</option><option value="b">B</option></select></body></html>
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><select multiple><option>A</option><option value="b">B</option></select></body></html>

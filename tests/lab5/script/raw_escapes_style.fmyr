@@ -1,2 +1,2 @@
 # a string inside style() is CSS: CSS escapes such as \201C stay as written
-style() { "p::before { content: '\201C'; }" }   # expect: <!DOCTYPE html><html lang="html"><head><style>p::before { content: '\201C'; }</style></head><body></body></html>
+style() { "p::before { content: '\201C'; }" }   # expect: <!DOCTYPE html><html lang="en"><head><style>p::before { content: '\201C'; }</style></head><body></body></html>

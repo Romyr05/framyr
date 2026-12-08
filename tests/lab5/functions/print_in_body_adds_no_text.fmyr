@@ -1,4 +1,4 @@
 # print(x) inside an element body writes to the terminal and adds nothing to the HTML.
 div() { print("side") "page" }
 # expect: side
-# expect: <!DOCTYPE html><html lang="html"><head></head><body><div>page</div></body></html>
+# expect: <!DOCTYPE html><html lang="en"><head></head><body><div>page</div></body></html>

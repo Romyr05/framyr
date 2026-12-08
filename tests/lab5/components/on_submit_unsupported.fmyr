@@ -1,0 +1,1 @@
+div(on_submit = "apply()") { "x" }   # expect error: on_submit is not supported on div.

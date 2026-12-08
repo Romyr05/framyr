@@ -6,4 +6,4 @@ div() {
 }
 # expect: side
 # expect: again
-# expect: <!DOCTYPE html><html lang="html"><head></head><body><div>page</div></body></html>
+# expect: <!DOCTYPE html><html lang="en"><head></head><body><div>page</div></body></html>

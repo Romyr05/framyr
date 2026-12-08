@@ -1,0 +1,6 @@
+let shade = "blue"
+div() {
+let shade = "red"
+button() { "Submit" }
+}
+shade

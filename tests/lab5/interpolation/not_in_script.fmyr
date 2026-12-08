@@ -5,5 +5,5 @@ let call = "go(${n})"
 script() {
   "let t = `${n}`"
   call
-}   # expect: <!DOCTYPE html><html lang="html"><head></head><body><script>let t = `${n}`
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><script>let t = `${n}`
 # expect: go(2)</script></body></html>

@@ -1,1 +1,1 @@
-div(padding = 10, margin = -4, width = 50, height = 20, border = 2) { "x" }   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div style="padding:10px;margin:-4px;width:50px;height:20px;border:2px solid;">x</div></body></html>
+div(padding = 10, margin = -4, width = 50, height = 20, border = 2) { "x" }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div style="padding:10px;margin:-4px;width:50px;height:20px;border:2px solid;">x</div></body></html>

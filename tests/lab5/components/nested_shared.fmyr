@@ -1,4 +1,4 @@
 # a component reused inside another keeps its style in head and its HTML in place
 let inner = par() { style() { "p {}" } "in" }
 let outer = div() { inner inner }
-box() { outer "after" }   # expect: <!DOCTYPE html><html lang="html"><head><style>p {}</style><style>p {}</style></head><body><div style="border:1px solid;"><div><p>in</p><p>in</p></div>after</div></body></html>
+box() { outer "after" }   # expect: <!DOCTYPE html><html lang="en"><head><style>p {}</style><style>p {}</style></head><body><div style="border:1px solid;"><div><p>in</p><p>in</p></div>after</div></body></html>

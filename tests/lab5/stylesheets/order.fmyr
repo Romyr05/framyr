@@ -2,4 +2,4 @@ div() {
   stylesheet() { "a {}" }
   style() { "b {}" }
   stylesheet() { "c {}" }
-}   # expect: <!DOCTYPE html><html lang="html"><head><style>a {}</style><style>b {}</style><style>c {}</style></head><body><div></div></body></html>
+}   # expect: <!DOCTYPE html><html lang="en"><head><style>a {}</style><style>b {}</style><style>c {}</style></head><body><div></div></body></html>

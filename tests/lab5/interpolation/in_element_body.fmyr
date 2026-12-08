@@ -1,3 +1,3 @@
 # the joined text is escaped like any other page text
 let who = "<b>"
-text() { "Hi ${who}" }    # expect: <!DOCTYPE html><html lang="html"><head></head><body><h1>Hi &lt;b&gt;</h1></body></html>
+text() { "Hi ${who}" }    # expect: <!DOCTYPE html><html lang="en"><head></head><body><h1>Hi &lt;b&gt;</h1></body></html>

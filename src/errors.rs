@@ -34,10 +34,17 @@ pub struct ParseError<'a> {
 
 impl fmt::Display for ParseError<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let line = self.token.line;
         match self.token.token_type {
-            TokenType::Eof => write!(f, "Error at end: {}", self.message),
-            TokenType::Newline => write!(f, "Error at end of line: {}", self.message),
-            _ => write!(f, "Error at '{}': {}", self.token.lexeme, self.message),
+            TokenType::Eof => write!(f, "[line {}] Error at end: {}", line, self.message),
+            TokenType::Newline => {
+                write!(f, "[line {}] Error at end of line: {}", line, self.message)
+            }
+            _ => write!(
+                f,
+                "[line {}] Error at '{}': {}",
+                line, self.token.lexeme, self.message
+            ),
         }
     }
 }

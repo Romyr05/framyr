@@ -19,7 +19,7 @@ pub struct DocumentOptions {
 impl Default for DocumentOptions {
     fn default() -> Self {
         DocumentOptions {
-            lang: "html".to_string(),
+            lang: "en".to_string(),
             title: None,
         }
     }
@@ -216,8 +216,8 @@ fn append_element(
     }
 
     let Some(spec) = components::spec(element.kind) else {
-        // image is still a transparent container: text inside it is user text,
-        // so it is escaped like text in any other element.
+        // Every component has a spec; keep the transparent fallback for a kind
+        // that is not one, escaping its contents like ordinary text.
         return append_children(element, out, true, env);
     };
     let tag = spec.tag;
@@ -265,6 +265,9 @@ fn append_element(
             "type" => input_type = Some(attribute_string(attribute, env)?),
             "value" => extras.push(("value", Some(attribute_text(attribute, env)?))),
             "placeholder" => extras.push(("placeholder", Some(attribute_string(attribute, env)?))),
+            // On image these are plain HTML attributes; raw-text elements
+            // handle their own `src` before reaching this match.
+            "src" | "alt" => extras.push((attribute.name, Some(attribute_string(attribute, env)?))),
             "name" if element.kind == TokenType::Icon => {
                 icon_name = Some(attribute_string(attribute, env)?)
             }

@@ -5,4 +5,4 @@ div() {
     par() { "item " + to_string(i) }
     i = i + 1
   }
-}   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div><p>item 0</p><p>item 1</p><p>item 2</p></div></body></html>
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><p>item 0</p><p>item 1</p><p>item 2</p></div></body></html>

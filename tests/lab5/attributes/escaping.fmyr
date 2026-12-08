@@ -1,1 +1,1 @@
-div(id = "a\"b", class = "x<y & z") { "Hi" }   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div id="a&quot;b" class="x&lt;y &amp; z">Hi</div></body></html>
+div(id = "a\"b", class = "x<y & z") { "Hi" }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div id="a&quot;b" class="x&lt;y &amp; z">Hi</div></body></html>

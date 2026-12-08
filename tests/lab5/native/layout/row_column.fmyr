@@ -1,4 +1,4 @@
 div() {
   row(gap = 8) { par() { "R" } }
   column(gap = "1rem") { par() { "C" } }
-}   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div><div style="display:flex;flex-direction:row;gap:8px;"><p>R</p></div><div style="display:flex;flex-direction:column;gap:1rem;"><p>C</p></div></div></body></html>
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><div style="display:flex;flex-direction:row;gap:8px;"><p>R</p></div><div style="display:flex;flex-direction:column;gap:1rem;"><p>C</p></div></div></body></html>

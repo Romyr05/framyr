@@ -1,4 +1,4 @@
 dropdown(name = "role", required = true) {
   option(value = "dev", selected = true) { "Developer" }
   option(value = "ops") { "Operations" }
-}   # expect: <!DOCTYPE html><html lang="html"><head></head><body><select name="role" required><option value="dev" selected>Developer</option><option value="ops">Operations</option></select></body></html>
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><select name="role" required><option value="dev" selected>Developer</option><option value="ops">Operations</option></select></body></html>

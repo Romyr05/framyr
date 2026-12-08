@@ -1,4 +1,4 @@
-text() { "before" }  # expect: <!DOCTYPE html><html lang="html"><head></head><body><h1>before</h1></body></html>
+text() { "before" }  # expect: <!DOCTYPE html><html lang="en"><head></head><body><h1>before</h1></body></html>
 render(box() {
   par() { "page" }
 })

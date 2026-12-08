@@ -29,8 +29,13 @@ pub const COMMON_ATTRIBUTES: &[&str] = &[
     "id", "class", "align", "padding", "margin", "height", "width", "color", "border",
 ];
 
-const CLICK: &[&str] = &["on_click"];
-const FORM_EVENTS: &[&str] = &["on_click", "on_change"];
+// Hover and click work on anything with a tag. Focus and blur only fire on
+// focusable elements, so they are limited to buttons and form controls.
+const POINTER_EVENTS: &[&str] = &["on_click", "on_hover"];
+const FOCUS_EVENTS: &[&str] = &["on_click", "on_hover", "on_focus", "on_blur"];
+const FORM_EVENTS: &[&str] = &["on_click", "on_hover", "on_focus", "on_blur", "on_change"];
+// `submit` is fired on the form itself, never on its controls.
+const FORM_ELEMENT_EVENTS: &[&str] = &["on_click", "on_hover", "on_submit"];
 
 static DIV: ComponentSpec = ComponentSpec {
     tag: "div",
@@ -38,7 +43,7 @@ static DIV: ComponentSpec = ComponentSpec {
     body: BodyPolicy::Required,
     common_attributes: true,
     options: &[],
-    events: CLICK,
+    events: POINTER_EVENTS,
     default_style: "",
     fixed_attributes: &[],
 };
@@ -49,6 +54,15 @@ static PAR: ComponentSpec = ComponentSpec { tag: "p", ..DIV };
 
 static BUTTON: ComponentSpec = ComponentSpec {
     tag: "button",
+    events: FOCUS_EVENTS,
+    ..DIV
+};
+
+// A form is the only element that accepts on_submit; the browser fires submit
+// on the form and bubbles it outward, not into the controls inside it.
+static FORM: ComponentSpec = ComponentSpec {
+    tag: "form",
+    events: FORM_ELEMENT_EVENTS,
     ..DIV
 };
 
@@ -118,7 +132,7 @@ static OPTION: ComponentSpec = ComponentSpec {
     body: BodyPolicy::Required,
     common_attributes: true,
     options: &["value", "selected", "disabled"],
-    events: CLICK,
+    events: POINTER_EVENTS,
     default_style: "",
     fixed_attributes: &[],
 };
@@ -129,7 +143,20 @@ static ICON: ComponentSpec = ComponentSpec {
     body: BodyPolicy::Optional,
     common_attributes: true,
     options: &["name", "label"],
-    events: CLICK,
+    events: POINTER_EVENTS,
+    default_style: "",
+    fixed_attributes: &[],
+};
+
+// An image is a void tag. `src` is an ordinary HTML attribute here, unlike the
+// raw-text elements where it inlines a file.
+static IMAGE: ComponentSpec = ComponentSpec {
+    tag: "img",
+    void_tag: true,
+    body: BodyPolicy::Forbidden,
+    common_attributes: true,
+    options: &["src", "alt"],
+    events: POINTER_EVENTS,
     default_style: "",
     fixed_attributes: &[],
 };
@@ -177,6 +204,8 @@ pub fn spec(kind: TokenType) -> Option<&'static ComponentSpec> {
         TokenType::Dropdown => Some(&DROPDOWN),
         TokenType::Option => Some(&OPTION),
         TokenType::Icon => Some(&ICON),
+        TokenType::Image => Some(&IMAGE),
+        TokenType::Form => Some(&FORM),
         TokenType::List => Some(&LIST),
         TokenType::Item => Some(&ITEM),
         TokenType::Grid => Some(&GRID),

@@ -4,4 +4,4 @@ let card = div() {
   script() { "init()" }
   par() { "card" }
 }
-box() { card }   # expect: <!DOCTYPE html><html lang="html"><head><style>p { margin: 0; }</style></head><body><div style="border:1px solid;"><div><p>card</p></div></div><script>init()</script></body></html>
+box() { card }   # expect: <!DOCTYPE html><html lang="en"><head><style>p { margin: 0; }</style></head><body><div style="border:1px solid;"><div><p>card</p></div></div><script>init()</script></body></html>

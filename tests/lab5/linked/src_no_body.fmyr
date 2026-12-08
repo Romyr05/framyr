@@ -3,4 +3,4 @@ div() {
   style(src = "assets/page.css")
   text() { "Hi" }
   script(src = "assets/app.js")
-}   # expect: <!DOCTYPE html><html lang="html"><head><style>h1 { color: blue; }</style></head><body><div><h1>Hi</h1></div><script>console.log('linked')</script></body></html>
+}   # expect: <!DOCTYPE html><html lang="en"><head><style>h1 { color: blue; }</style></head><body><div><h1>Hi</h1></div><script>console.log('linked')</script></body></html>

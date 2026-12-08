@@ -4,5 +4,5 @@ div() {
   print(shade) # expect: red
   div() { shade = "green" }
   print(shade) # expect: green
-} # expect: <!DOCTYPE html><html lang="html"><head></head><body><div><div></div></div></body></html>
+} # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><div></div></div></body></html>
 print(shade) # expect: blue

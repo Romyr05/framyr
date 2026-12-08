@@ -1,4 +1,4 @@
 grid(columns = 2, rows = 2, gap = 10) {
   text() { "A" }
   text() { "B" }
-}   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div style="display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:10px;"><h1>A</h1><h1>B</h1></div></body></html>
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div style="display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:10px;"><h1>A</h1><h1>B</h1></div></body></html>

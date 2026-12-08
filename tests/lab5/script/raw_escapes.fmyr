@@ -4,6 +4,6 @@ script() {
   "console.log('a\nb')"
   "let re = /\d+/"
   "alert(\"hi\")"
-}   # expect: <!DOCTYPE html><html lang="html"><head></head><body><script>console.log('a\nb')
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><script>console.log('a\nb')
 # expect: let re = /\d+/
 # expect: alert("hi")</script></body></html>

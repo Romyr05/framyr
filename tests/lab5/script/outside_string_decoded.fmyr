@@ -1,5 +1,5 @@
 # the raw rule is only for strings written inside the body: a string bound
 # outside follows the normal rules, so its \n is already a line break
 let js = "a();\nb();"
-script() { js }   # expect: <!DOCTYPE html><html lang="html"><head></head><body><script>a();
+script() { js }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><script>a();
 # expect: b();</script></body></html>

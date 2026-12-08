@@ -1,1 +1,1 @@
-box(class = "x") { "hi" }   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div class="x" style="border:1px solid;">hi</div></body></html>
+box(class = "x") { "hi" }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div class="x" style="border:1px solid;">hi</div></body></html>

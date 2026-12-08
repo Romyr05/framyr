@@ -1,0 +1,3 @@
+dropdown(on_submit = "apply()") {
+  option(value = "all") { "All" }
+}   # expect error: on_submit is not supported on dropdown.

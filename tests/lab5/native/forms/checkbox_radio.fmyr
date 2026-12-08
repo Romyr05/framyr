@@ -3,4 +3,4 @@ div() {
   checkbox(name = "news", checked = false, value = "yes")
   radio(name = "role", value = "dev", checked = true)
   radio(name = "role", value = "ops", checked = false)
-}   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div><input type="checkbox" name="tos" checked><input type="checkbox" name="news" value="yes"><input type="radio" name="role" value="dev" checked><input type="radio" name="role" value="ops"></div></body></html>
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><input type="checkbox" name="tos" checked><input type="checkbox" name="news" value="yes"><input type="radio" name="role" value="dev" checked><input type="radio" name="role" value="ops"></div></body></html>

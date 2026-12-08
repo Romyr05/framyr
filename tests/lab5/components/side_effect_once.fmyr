@@ -2,4 +2,4 @@ let b = button() {
   print("built")   # expect: built
   "Hi"
 }
-div() { b b }   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div><button>Hi</button><button>Hi</button></div></body></html>
+div() { b b }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><button>Hi</button><button>Hi</button></div></body></html>

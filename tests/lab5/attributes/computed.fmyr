@@ -1,2 +1,2 @@
 let size = 10 * 2
-div(padding = size, width = size + 5) { "x" }   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div style="padding:20px;width:25px;">x</div></body></html>
+div(padding = size, width = size + 5) { "x" }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div style="padding:20px;width:25px;">x</div></body></html>

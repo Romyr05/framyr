@@ -2,4 +2,4 @@ let save = script() { "save()" }
 div() {
   input(on_change = "save()")
   input(on_change = save)
-}   # expect: <!DOCTYPE html><html lang="html"><head></head><body><div><input type="text" onchange="save()"><input type="text" onchange="save()"></div></body></html>
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><input type="text" onchange="save()"><input type="text" onchange="save()"></div></body></html>
