@@ -13,7 +13,7 @@ pub fn print_expr(expr: &Expr<'_>) -> String {
             // the match must stay exhaustive if that changes later.
             Value::Component(markup) => markup.to_html(),
             Value::Script(js) => crate::ast::script_tag(js),
-            Value::Function(_) | Value::Native(_) | Value::Array(_) => {
+            Value::Function(_) | Value::Native(_) | Value::Array(_) | Value::Object(_) => {
                 crate::evaluator::stringify(value)
             }
         },
@@ -40,6 +40,16 @@ pub fn print_expr(expr: &Expr<'_>) -> String {
             let elements: Vec<&Expr<'_>> = elements.iter().collect();
             parenthesize("array", &elements)
         }
+        // {a: 1} -> (object (a 1.0))
+        Expr::Object { fields, .. } => {
+            let mut parts = vec!["object".to_string()];
+            for (name, value) in fields {
+                parts.push(format!("({} {})", name, print_expr(value)));
+            }
+            format!("({})", parts.join(" "))
+        }
+        // o.name -> (field o name)
+        Expr::Field { object, name, .. } => format!("(field {} {})", print_expr(object), name),
         // a[0] -> (index a 0.0)
         Expr::Index { object, index, .. } => {
             parenthesize("index", &[object.as_ref(), index.as_ref()])

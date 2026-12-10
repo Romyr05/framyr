@@ -1,0 +1,2 @@
+let o = { a: 1 }
+print(o.b)   # expect runtime error: Object has no field 'b'.

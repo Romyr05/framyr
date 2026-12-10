@@ -1,0 +1,5 @@
+# == is identity, as for arrays
+let o = { a: 1 }
+let p = o
+print(o == p)                  # expect: true
+print({ a: 1 } == { a: 1 })    # expect: false

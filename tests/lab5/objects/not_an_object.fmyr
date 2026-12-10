@@ -1,0 +1,2 @@
+let n = 5
+print(n.a)   # expect runtime error: Can only read fields of objects.

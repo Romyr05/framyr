@@ -1,0 +1,3 @@
+let todo = { text: "milk", done: false }
+print(todo.text)   # expect: milk
+print(todo.done)   # expect: false

@@ -244,6 +244,26 @@ impl<'a> Parser<'a> {
         Ok(levels)
     }
 
+    // A field name: any word, including keywords, so `item.text` and
+    // `{ text: "milk" }` work even though `text` is an element keyword.
+    fn field_name(&mut self, message: &str) -> Result<String, ParseError<'a>> {
+        let token = *self.peek();
+        let is_word = token
+            .lexeme
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+            && token.token_type != TokenType::String;
+        if !is_word {
+            return Err(ParseError {
+                token,
+                message: message.to_string(),
+            });
+        }
+        self.advance();
+        Ok(token.lexeme.to_string())
+    }
+
     // ---------- grammar rules ----------
     // Every rule returns Expr<'static>: the AST borrows nothing from the
     // source text, because operator tokens are copied with to_static_operator.
@@ -439,18 +459,31 @@ impl<'a> Parser<'a> {
         }
     }
 
-    // call -> primary ( "(" arguments? ")" | "[" expression "]" )*
-    // Calls and indexing are postfix operators, so f(1), make()(), (g)(1),
-    // a[0][1], and f()[0] all parse.
+    // call -> primary ( "(" arguments? ")" | "[" expression "]" | "." WORD )*
+    // Calls, indexing, and field access are postfix operators, so f(1),
+    // make()(), (g)(1), a[0][1], f()[0], and a[0].name all parse.
     fn call(&mut self) -> Result<Expr<'static>, ParseError<'a>> {
         let mut node = self.primary()?;
         let mut levels = 0;
-        while self.is_type(TokenType::LeftParen) || self.is_type(TokenType::LeftBracket) {
+        while self.is_type(TokenType::LeftParen)
+            || self.is_type(TokenType::LeftBracket)
+            || self.is_type(TokenType::Dot)
+        {
             if levels == 0 {
                 levels = self.enter_with_left(&node)?;
             } else {
                 self.enter()?;
                 levels += 1;
+            }
+            if self.is_type(TokenType::Dot) {
+                let dot = *self.advance();
+                let name = self.field_name("Expected field name after '.'")?;
+                node = Expr::Field {
+                    object: Box::new(node),
+                    name,
+                    line: dot.line,
+                };
+                continue;
             }
             if self.is_type(TokenType::LeftBracket) {
                 let bracket = *self.advance();
@@ -598,6 +631,45 @@ impl<'a> Parser<'a> {
                 Ok(Expr::Array {
                     elements,
                     line: bracket.line,
+                })
+            }
+
+            // { name: value, ... }; {} is an empty object. Newlines may
+            // separate the fields, since braces don't hide them like ( ).
+            TokenType::LeftBrace => {
+                let brace = *self.advance();
+                self.enter()?;
+                let mut fields: Vec<(String, Expr<'static>)> = Vec::new();
+                self.skip_newlines();
+                if !self.is_type(TokenType::RightBrace) {
+                    loop {
+                        let key = *self.peek();
+                        let name = self.field_name("Expected field name in object")?;
+                        if fields.iter().any(|(existing, _)| *existing == name) {
+                            return Err(ParseError {
+                                token: key,
+                                message: format!("Duplicate field '{}'.", name),
+                            });
+                        }
+                        self.expect(TokenType::Colon, "Expected ':' after field name")?;
+                        self.skip_newlines();
+                        let value = self.expression()?;
+                        fields.push((name, value));
+                        self.skip_newlines();
+                        if !self.consume_on_type(&[TokenType::Comma]) {
+                            break;
+                        }
+                        self.skip_newlines();
+                    }
+                }
+                self.leave(1);
+                self.expect(
+                    TokenType::RightBrace,
+                    "Expected ',' or '}' after object field",
+                )?;
+                Ok(Expr::Object {
+                    fields,
+                    line: brace.line,
                 })
             }
 
@@ -1359,6 +1431,14 @@ fn expr_depth(expr: &Expr<'_>) -> usize {
         Expr::Interpolated { parts, .. } => parts.iter().map(expr_depth).max().unwrap_or(0),
         Expr::Array { elements, .. } => 1 + elements.iter().map(expr_depth).max().unwrap_or(0),
         Expr::Index { object, index, .. } => 1 + expr_depth(object).max(expr_depth(index)),
+        Expr::Object { fields, .. } => {
+            1 + fields
+                .iter()
+                .map(|(_, value)| expr_depth(value))
+                .max()
+                .unwrap_or(0)
+        }
+        Expr::Field { object, .. } => 1 + expr_depth(object),
     }
 }
 

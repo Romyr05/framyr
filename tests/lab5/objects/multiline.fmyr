@@ -1,0 +1,7 @@
+let o = {
+  a: 1,
+  b: {
+    c: [2, 3]
+  }
+}
+print(o.b.c[1])   # expect: 3

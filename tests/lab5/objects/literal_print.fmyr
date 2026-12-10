@@ -1,0 +1,4 @@
+# an object prints its fields in the order they were written
+print({ text: "milk", done: false })   # expect: {text: "milk", done: false}
+print({})                              # expect: {}
+print({ a: [1, { b: null }] })         # expect: {a: [1, {b: null}]}
