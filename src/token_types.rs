@@ -60,6 +60,7 @@ pub enum TokenType {
     Column,
     Option,
     Item,
+    Fragment,
     IdName,
     ClassName,
     StyleAlign,

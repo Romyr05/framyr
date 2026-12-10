@@ -1,0 +1,1 @@
+fragment(id = "x") { "a" }   # expect error: id is not supported on fragment.

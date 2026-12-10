@@ -1,0 +1,8 @@
+# a function can return several siblings with no wrapper tag
+function header(title) {
+  return fragment() {
+    text() { title }
+    par() { "subtitle" }
+  }
+}
+div() { header("Hi") }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><h1>Hi</h1><p>subtitle</p></div></body></html>

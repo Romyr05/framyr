@@ -33,6 +33,7 @@ pub fn keywords_lookup(word: &str) -> TokenType {
         "column" => TokenType::Column,
         "option" => TokenType::Option,
         "item" => TokenType::Item,
+        "fragment" => TokenType::Fragment,
         // literals
         "true" | "false" => TokenType::Boolean,
         "null" => TokenType::Null,
@@ -81,6 +82,7 @@ pub fn is_element_keyword(token_type: TokenType) -> bool {
             | TokenType::Column
             | TokenType::Option
             | TokenType::Item
+            | TokenType::Fragment
             | TokenType::Script
             | TokenType::Style
             | TokenType::Stylesheet
@@ -146,6 +148,7 @@ pub fn element_name(token_type: TokenType) -> &'static str {
         TokenType::Column => "column",
         TokenType::Option => "option",
         TokenType::Item => "item",
+        TokenType::Fragment => "fragment",
         TokenType::Script => "script",
         TokenType::Style => "style",
         TokenType::Stylesheet => "stylesheet",
