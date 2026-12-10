@@ -1,0 +1,4 @@
+# any word can be a field name, even a keyword such as text or color
+let theme = { color: "red", text: "hi", if: 1 }
+print(theme.color)   # expect: red
+print(theme.text)    # expect: hi

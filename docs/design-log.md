@@ -10,6 +10,41 @@ not built.
 
 ---
 
+## 2026-12-11: Objects (Phase 0)
+
+**Decided by:** Romyr asked for the recommended options to be built (branch
+`feat/objects`, stacked on `feat/arrays-for`); not yet reviewed item by item.
+**Team status:** proposed until d3nzus agrees.
+
+| Question | Decision | Why |
+|---|---|---|
+| Literal syntax | `{ name: value }`, `:` between name and value | The form #141 already uses; same as JavaScript. No clash with bodies: element, `if`/`while`/`for`, and function bodies consume their own `{`, so no expression could start with `{` before |
+| Field names | Words only, keywords included; no string or number keys | `{ text: "milk" }` needs keyword names. String keys would need escape and `${ }` rules nothing asks for yet |
+| Access | `o.name`, postfix next to calls and indexing | `todos[1].text` works with no extra rule |
+| Missing field | Runtime error, not `null` | Same reasoning as a bad array index |
+| Equality, sharing, mutation | Identity `==`, shared through `Rc`, no `o.a = x` yet | Same as arrays (see the 0a entry); mutation is designed with deep reactivity |
+| Printing | `{text: "milk", done: false}`, names bare, in source order | Close to how JavaScript shows objects |
+
+Stacked on #143 because printing shares the explicit stack that prints
+nested arrays (arrays inside objects and the other way round).
+
+### Rejected, and why
+
+| Option | Why not |
+|---|---|
+| `{ name = value }` (like attributes and named arguments) | #141 and JavaScript use `:`; the island compiler emits objects as JS |
+| Indexing objects by string, `o["name"]` | Not needed yet; would make the index rules depend on the value's type |
+
+### Still open
+
+- [ ] d3nzus agrees on the choices above
+- [ ] `"${t.text}"`: interpolation takes only a variable name (#102 rule); allow field paths?
+- [ ] String keys, computed keys, iterating over fields
+- [ ] Mutation (`o.a = x`) with deep reactivity (1b)
+- [ ] `for (p in items) { card(p) }` renders nothing: a bare call in a loop or `if` body inside an element adds nothing to the HTML (#98 rule), even when it returns a component. Add component values there, like React? (Found while writing `examples/data-page.fmyr`, which writes its cards inline instead.)
+
+---
+
 ## 2026-12-11: Arrays and `for` (Phase 0, milestone 0a)
 
 **Decided by:** Romyr asked for the recommended options below to be built

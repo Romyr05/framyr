@@ -1,0 +1,60 @@
+# A static page built from data: the navigation, the cards, and the table all
+# come from arrays of objects, so adding a row to the data adds it to the page.
+
+let links = [
+  { label: "Home", target: "home" },
+  { label: "Projects", target: "projects" },
+  { label: "Contact", target: "contact" }
+]
+
+let projects = [
+  { name: "Framyr", about: "A GUI language that compiles to one HTML file.", stars: 12 },
+  { name: "Mandelbrot", about: "A fractal explorer, planned as the WASM demo.", stars: 5 },
+  { name: "Notes", about: "A small notes page with no build step.", stars: 3 }
+]
+
+let skills = [
+  ["Rust", "interpreter, parser, scanner"],
+  ["HTML/CSS", "generated output"],
+  ["JavaScript", "island target (planned)"]
+]
+
+# the sum of a field over an array
+function total_stars(items) {
+  let sum = 0
+  for (project in items) {
+    sum = sum + project.stars
+  }
+  return sum
+}
+
+let page = div(padding = 16) {
+  row(gap = 12) {
+    for (link in links) {
+      par(id = "nav-" + link.target) { link.label }
+    }
+  }
+  text() { "Projects" }
+  grid(columns = 3, gap = 8) {
+    # one card per project. The card is written here, not returned by a
+    # function: a bare call in a loop body adds nothing to the page (#98 rule)
+    for (project in projects) {
+      div(class = "card", padding = 12, border = "1px solid #ccc") {
+        text() { project.name }
+        par() { project.about }
+        par(color = "gray") { "Stars: " + to_string(project.stars) }
+      }
+    }
+  }
+  par() { "Total stars: " + to_string(total_stars(projects)) }
+  text() { "Skills" }
+  grid(columns = 2, gap = 4) {
+    for (skill in skills) {
+      par() { skill[0] }
+      par(color = "gray") { skill[1] }
+    }
+  }
+}
+
+print("projects: " + to_string(length(projects)))
+render(page, title = "Data page", lang = "en")

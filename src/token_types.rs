@@ -24,6 +24,7 @@ pub enum TokenType {
     LogicOr,
     Not,
     Dot,
+    Colon,
     Caret,
     Number,
     Float,

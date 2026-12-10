@@ -1,6 +1,6 @@
 // Tree-walking evaluator: walks an Expr and produces a runtime Value.
 // Post-order traversal: each node evaluates its children before itself.
-use crate::ast::{Array, Expr, Value};
+use crate::ast::{Array, Expr, Object, Value};
 use crate::environment::Environment;
 use crate::errors::{RuntimeError, RuntimeErrorKind};
 use crate::token_types::{Token, TokenType};
@@ -79,6 +79,27 @@ impl Environment {
                     items.push(self.evaluate(element)?);
                 }
                 Ok(Value::Array(std::rc::Rc::new(Array { items })))
+            }
+            // fields left to right, then one new object holding them
+            Expr::Object { fields, .. } => {
+                let mut values = Vec::with_capacity(fields.len());
+                for (name, value) in fields {
+                    values.push((name.clone(), self.evaluate(value)?));
+                }
+                Ok(Value::Object(std::rc::Rc::new(Object { fields: values })))
+            }
+            // a missing field is an error rather than null, like a bad index
+            Expr::Field { object, name, line } => {
+                let Value::Object(object) = self.evaluate(object)? else {
+                    return Err(RuntimeError::new(*line, RuntimeErrorKind::NotAnObject));
+                };
+                match object.fields.iter().find(|(field, _)| field == name) {
+                    Some((_, value)) => Ok(value.clone()),
+                    None => Err(RuntimeError::new(
+                        *line,
+                        RuntimeErrorKind::NoSuchField(name.clone()),
+                    )),
+                }
             }
             // the array, then the index; both are checked before reading
             Expr::Index {
@@ -284,7 +305,7 @@ fn number_operands(
 }
 
 // how a value prints: numbers trimmed, strings unquoted, nil as "null",
-// functions as <fn name>, arrays as [1, 2, "a"].
+// functions as <fn name>, arrays as [1, 2, "a"], objects as {a: 1, b: "x"}.
 // Markup values print as the HTML they represent.
 pub fn stringify(value: &Value) -> String {
     match value {
@@ -296,22 +317,28 @@ pub fn stringify(value: &Value) -> String {
         Value::Script(js) => crate::ast::script_tag(js),
         Value::Function(function) => format!("{:?}", function),
         Value::Native(native) => format!("<native fn {}>", native.name()),
-        Value::Array(array) => stringify_array(array),
+        Value::Array(_) | Value::Object(_) => stringify_container(value),
     }
 }
 
-// [1, [2, 3], "a"]. Arrays can nest far deeper than the parser's 1000 levels
-// (a loop running `a = [a]`), so this walks them with a stack of its own
-// instead of recursing: a million levels would overflow Rust's stack and
-// abort the process. Each stack entry is an array being printed and the
-// position of its next item.
-fn stringify_array(array: &Array) -> String {
-    let mut out = String::from("[");
-    let mut stack: Vec<(&Array, usize)> = vec![(array, 0)];
+// [1, [2, 3], "a"] and {a: 1, b: [2]}. Arrays and objects can nest far
+// deeper than the parser's 1000 levels (a loop running `a = [a]`), so this
+// walks them with a stack of its own instead of recursing: a million levels
+// would overflow Rust's stack and abort the process. Each stack entry is an
+// array or object being printed and the position of its next item.
+fn stringify_container(value: &Value) -> String {
+    let mut out = String::new();
+    let mut stack: Vec<(&Value, usize)> = Vec::new();
+    open_container(value, &mut out, &mut stack);
     while let Some(top) = stack.last_mut() {
         let (current, index) = *top;
-        if index == current.items.len() {
-            out.push(']');
+        let (len, close) = match current {
+            Value::Array(array) => (array.items.len(), ']'),
+            Value::Object(object) => (object.fields.len(), '}'),
+            _ => unreachable!("only containers are pushed"),
+        };
+        if index == len {
+            out.push(close);
             stack.pop();
             continue;
         }
@@ -319,18 +346,35 @@ fn stringify_array(array: &Array) -> String {
         if index > 0 {
             out.push_str(", ");
         }
-        match &current.items[index] {
-            Value::Array(inner) => {
-                out.push('[');
-                stack.push((inner, 0));
+        let item = match current {
+            Value::Array(array) => &array.items[index],
+            Value::Object(object) => {
+                let (name, value) = &object.fields[index];
+                out.push_str(name);
+                out.push_str(": ");
+                value
             }
+            _ => unreachable!("only containers are pushed"),
+        };
+        match item {
+            Value::Array(_) | Value::Object(_) => open_container(item, &mut out, &mut stack),
             item => out.push_str(&stringify_item(item)),
         }
     }
     out
 }
 
-// An array item that is not an array prints like any value, except a string
+// Write a container's opening bracket and push it to be printed.
+fn open_container<'v>(value: &'v Value, out: &mut String, stack: &mut Vec<(&'v Value, usize)>) {
+    out.push(if matches!(value, Value::Object(_)) {
+        '{'
+    } else {
+        '['
+    });
+    stack.push((value, 0));
+}
+
+// An item that is not an array or object prints like any value, except a string
 // keeps its quotes, so ["a, b"] and ["a", "b"] print differently. A quote,
 // backslash, newline, or tab inside it is shown as its escape (\", \\, \n, \t).
 fn stringify_item(value: &Value) -> String {

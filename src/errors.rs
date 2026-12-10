@@ -99,6 +99,8 @@ pub enum RuntimeErrorKind {
     LengthExpectsStringOrArray,
     // ---- arrays
     NotIndexable,
+    NotAnObject,
+    NoSuchField(String),
     IndexNotWholeNumber,
     IndexOutOfRange {
         index: f64,
@@ -163,6 +165,8 @@ impl fmt::Display for RuntimeErrorKind {
             StackOverflow => write!(f, "Stack overflow."),
             LengthExpectsStringOrArray => write!(f, "length() expects a string or an array."),
             NotIndexable => write!(f, "Can only index arrays."),
+            NotAnObject => write!(f, "Can only read fields of objects."),
+            NoSuchField(name) => write!(f, "Object has no field '{}'.", name),
             IndexNotWholeNumber => write!(f, "Array index must be a whole number."),
             IndexOutOfRange { index, length } => write!(
                 f,

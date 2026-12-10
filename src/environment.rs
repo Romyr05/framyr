@@ -628,6 +628,8 @@ fn may_run_code(expr: &Expr<'_>) -> bool {
         Expr::Interpolated { parts, .. } => parts.iter().any(may_run_code),
         Expr::Array { elements, .. } => elements.iter().any(may_run_code),
         Expr::Index { object, index, .. } => may_run_code(object) || may_run_code(index),
+        Expr::Object { fields, .. } => fields.iter().any(|(_, value)| may_run_code(value)),
+        Expr::Field { object, .. } => may_run_code(object),
         Expr::Literal { .. } | Expr::Variable { .. } | Expr::Function { .. } => false,
     }
 }
