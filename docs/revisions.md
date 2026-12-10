@@ -134,3 +134,13 @@
 6. `on_change` emits `onchange` and accepts a string or script component on form controls.
 7. Removed "yet" from unsupported-feature error messages, e.g. `on_click is not supported on script.` and `Operator not supported.`
 8. `form` renders `<form>` and is the only element that accepts `on_submit`. `on_click` and `on_hover` work on every tagged component; `on_focus` and `on_blur` are limited to buttons and form controls, which are the elements a browser can focus.
+
+### Remainder and compound assignment (Phase 0)
+1. Added `%`, the remainder, at the same precedence as `*` and `/`. The sign follows the left side, as in JavaScript: `-7 % 3` is `-1`; `5 % 0` is `NaN`. Before, `%` was an unexpected character. (#132)
+2. Added `+=`, `-=`, `*=`, `/=` as assignment statements. The parser stores `x += e` as `x = x + e`, so the const check, the type checks, and the in-place string append all apply unchanged.
+    ```
+    let total = 0
+    total += 5
+    ```
+3. Like `=`, they are statements, not expressions: `let y = (x += 1)` and `a += b += 1` are syntax errors.
+4. `--parse` shows the stored form: `x += 1` prints as `(= x (+ x 1.0))`.

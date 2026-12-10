@@ -10,6 +10,34 @@ not built.
 
 ---
 
+## 2026-12-11: `%` and compound assignment (Phase 0)
+
+**Decided by:** Romyr asked for the recommended options to be built (branch
+`feat/remainder-compound-assign`); not yet reviewed item by item. **Team
+status:** proposed until d3nzus agrees.
+
+| Question | Decision | Why |
+|---|---|---|
+| `%` meaning | Remainder with the sign of the left side; `x % 0` is `NaN` | Same as JavaScript (`f64 %` in Rust gives the same result), so compiled islands agree |
+| `%` precedence | Same level as `*` and `/`, left-associative | Same as JavaScript and most languages |
+| Compound forms | `+=`, `-=`, `*=`, `/=` (the list in #132); no `%=` | Only what the issue asks for |
+| How `x += e` works | The parser stores it as `x = x + e` | Const check, undefined-name error, type errors, and the fast string append are reused with no new runtime code |
+| Statement or expression | Statement, like `=` | Assignment is already a statement by decision (Lab 4) |
+
+### Rejected, and why
+
+| Option | Why not |
+|---|---|
+| A separate `CompoundAssign` statement node | Would repeat the const check and the append fast path |
+| `%` as floored modulo (Python: `-7 % 3` is `2`) | Would disagree with the compiled JS |
+
+### Still open
+
+- [ ] d3nzus agrees on the choices above
+- [ ] `%=`, and `a[i] += 1` once arrays can be changed
+
+---
+
 ## 2026-12-11: Hybrid live-state plan and WASM compute
 
 **Decided by:** Romyr. **Team status:** proposed on top of d3nzus's roadmap

@@ -143,12 +143,12 @@ Boolean options require `true` or `false`; a wrong value is a runtime error (exi
 | `not`               | logical    | unary    | right         | 3            |                                      |
 | `== != < <= > >=`   | comparison | binary   | left          | 4            |                                      |
 | `+` `-`             | arithmetic | binary   | left          | 5            | `+` also concatenates two strings    |
-| `*` `/`             | arithmetic | binary   | left          | 6            |                                      |
+| `*` `/` `%`         | arithmetic | binary   | left          | 6            | `%` is the remainder                 |
 | `-` (unary)         | arithmetic | unary    | right         | 7            | numeric negation                     |
 | `^`                 | arithmetic | binary   | right         | 8 (tightest) | exponent                             |
 
 - `=` belongs to declarations, attributes, and assignment statements. It is not an expression operator.
-- There is no `%` operator; `%` is an unexpected character (exit 65).
+- `+=`, `-=`, `*=`, `/=` are assignment statements too: `x += e` means `x = x + e`. There is no `%=`.
 
 ### Literals
 
@@ -247,7 +247,7 @@ params      -> IDENTIFIER ( "," IDENTIFIER )*
 returnStmt  -> "return" expression?
 renderStmt  -> "render" "(" expression ( "," renderOption )* ")"
 renderOption -> ("title" | "lang") "=" expression
-assignment  -> IDENTIFIER "=" expression
+assignment  -> IDENTIFIER ( "=" | "+=" | "-=" | "*=" | "/=" ) expression
 exprStmt    -> expression
 
 element     -> ELEMENT "(" attributes? ")" ( "{" body "}" )?
@@ -277,7 +277,7 @@ logic_and   -> logic_not ( "and" logic_not )*
 logic_not   -> "not" logic_not | comparison
 comparison  -> term ( ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) term )*
 term        -> factor ( ( "+" | "-" ) factor )*
-factor      -> unary ( ( "*" | "/" ) unary )*
+factor      -> unary ( ( "*" | "/" | "%" ) unary )*
 unary       -> "-" unary | exponent
 exponent    -> call ( "^" unary )?
 call        -> primary ( "(" arguments? ")" )*
@@ -296,7 +296,7 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 - Operators use prefix notation; parentheses print as `(group <expr>)`
 - Numbers include a fractional part: `2.0`
 - Declarations print as `(let name <expr>)`, `(let name)` when uninitialized, and `(const name <expr>)`
-- Assignments print as `(= name <expr>)`
+- Assignments print as `(= name <expr>)`. `x += e` prints as `(= x (+ x <e>))`, the same tree as `x = x + e`
 - Calls print as `(call <callee> <args>...)`, so `print(x)` is `(call print x)`
 - A function declaration prints as `(fun name (a b) (body ...))`, a function expression as `(fun (a b) (body ...))`
 - `return` prints as `(return <expr>)` or `(return)`
@@ -305,7 +305,7 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 
 ## Parser quirks
 
-- `assignment` is chosen when a line starts with `IDENTIFIER "="`. Since `=` isn't an expression operator, `a = b = 3` and `let y = (x = 5)` are syntax errors (exit 65)
+- `assignment` is chosen when a line starts with `IDENTIFIER "="`. Since `=` isn't an expression operator, `a = b = 3` and `let y = (x = 5)` are syntax errors (exit 65). The same holds for `+=`, `-=`, `*=`, `/=`
 - A target that isn't a plain name, e.g. `(1 + 2) = 3`, is `Invalid assignment target.`, a syntax error (exit 65)
 - `else` must follow the closing `}` on the same line (`} else {`), because the newline after `}` ends the `if`
 - A call is a postfix operator, so `f(1)`, `make()()`, and `(g)(1)` all parse. A newline between the callee and `(` ends the statement instead
@@ -369,10 +369,17 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 
 Operands are evaluated left to right, and both are evaluated before the operator applies, except for `and` and `or`, which short-circuit. A wrong operand type is a runtime error (exit 70).
 
-#### Arithmetic: `+ - * / ^`, unary `-`
+#### Arithmetic: `+ - * / % ^`, unary `-`
 
 - Operands: numbers only (`+` also takes two strings, below)
 - Division by zero follows IEEE 754 and never errors: `1 / 0` is `inf`, `-1 / 0` is `-inf`, `0 / 0` is `NaN`
+- `a % b` is the remainder of `a / b`, with the sign of `a`, as in JavaScript: `7 % 3` is `1`, `-7 % 3` is `-1`, `7.5 % 2` is `1.5`, and `5 % 0` is `NaN`
+
+#### Compound assignment: `+= -= *= /=`
+
+- `x += e` is stored as `x = x + e` (likewise for the others), so it follows every assignment rule: `x` must already exist, a `const` can't be changed, and the types are checked by the operator
+- The whole right side is one operand: `x *= 1 + 2` is `x = x * (1 + 2)`
+- String `+=` uses the same in-place append as `x = x + e`
 
 #### Concatenation: `+`
 
@@ -901,3 +908,4 @@ This writes `examples/interactive.html` with `<html lang="en">`, a `<title>`, an
 | Robustness        | String escapes `\" \\ \n \t \$` (raw inside `script`/`style`), a 1000-level nesting limit, `${name}` string interpolation, elements inside `if`/`while`, `const` declarations. |
 | Styling           | `id` and `class` emit HTML attributes; `align`, `padding`, `margin`, `height`, `width`, `border`, and `color` emit CSS; numbers become pixels for lengths. Added `stylesheet()` as an alias for `style()`. |
 | Native components | Added `input`, `checkbox`, `radio`, `slider`, `dropdown`, `option`, `icon`, `list`, `item`, `grid`, `row`, and `column`. `box` is now a `div` with a default border; `image` renders `<img>` with `src` and `alt`. Component options are contextual names rather than reserved keywords. |
+| Operators         | `%` remainder (same precedence as `*` and `/`) and compound assignment statements `+=`, `-=`, `*=`, `/=`. |
