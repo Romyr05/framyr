@@ -1032,19 +1032,38 @@ impl<'a> Parser<'a> {
         })
     }
 
-    // an assignment starts with a name followed by '='
+    // an assignment starts with a name followed by '=' or a compound '+=' ...
     fn is_at_assignment(&self) -> bool {
         self.peek().token_type == TokenType::Identifier
-            && self.peek_next().token_type == TokenType::Equal
+            && is_assignment_operator(self.peek_next().token_type)
     }
 
     // NAME = expression   (nothing consumed yet; is_at_assignment checked the first two tokens)
+    // NAME += expression is stored as NAME = NAME + expression, so it follows
+    // every assignment rule (const check, in-place string append) for free.
     fn assignment_statement(&mut self) -> Result<TopLevel<'static>, ParseError<'a>> {
         let name = *self.advance();
-        self.advance(); // the '='
+        let operator = *self.advance(); // the '=' or '+=' ...
         self.skip_newlines(); // a line may end right after '=', like after an operator
-        let value = self.expression()?;
-        if self.is_type(TokenType::Equal) {
+        let mut value = self.expression()?;
+        let binary = match operator.token_type {
+            TokenType::PlusEqual => Some(TokenType::Plus),
+            TokenType::MinusEqual => Some(TokenType::Minus),
+            TokenType::StarEqual => Some(TokenType::Star),
+            TokenType::SlashEqual => Some(TokenType::Slash),
+            _ => None,
+        };
+        if let Some(binary) = binary {
+            value = Expr::Binary {
+                left: Box::new(Expr::Variable {
+                    name: name.lexeme.to_string(),
+                    line: name.line,
+                }),
+                operator: Token::new(binary, "", operator.line).to_static_operator(),
+                right: Box::new(value),
+            };
+        }
+        if is_assignment_operator(self.peek().token_type) {
             return Err(ParseError {
                 token: *self.peek(),
                 message: "Assignment is a statement and can't be chained.".to_string(),
@@ -1061,7 +1080,7 @@ impl<'a> Parser<'a> {
     // wasn't a plain name, e.g. `(1 + 2) = 3`
     fn expression_statement(&mut self) -> Result<TopLevel<'static>, ParseError<'a>> {
         let expr = self.expression()?;
-        if self.is_type(TokenType::Equal) {
+        if is_assignment_operator(self.peek().token_type) {
             return Err(ParseError {
                 token: *self.peek(),
                 message: "Invalid assignment target.".to_string(),
@@ -1270,6 +1289,18 @@ impl<'a> Parser<'a> {
             self.advance();
         }
     }
+}
+
+// = and the compound forms += -= *= /=
+fn is_assignment_operator(token_type: TokenType) -> bool {
+    matches!(
+        token_type,
+        TokenType::Equal
+            | TokenType::PlusEqual
+            | TokenType::MinusEqual
+            | TokenType::StarEqual
+            | TokenType::SlashEqual
+    )
 }
 
 // How many nesting levels (the ones enter() counts) the deepest path inside an

@@ -238,6 +238,20 @@ impl<'a> Tokenizer<'a> {
                     tokens.push(Token::new(tt, text, self.line));
                 }
 
+                // '+=' '-=' '*=' '/=' compound assignment; a lone + - * / is
+                // left to the single-character arm below
+                '+' | '-' | '*' | '/' if self.remaining()[1..].starts_with('=') => {
+                    self.cursor += c.len_utf8() + '='.len_utf8();
+                    let tt = match c {
+                        '+' => TokenType::PlusEqual,
+                        '-' => TokenType::MinusEqual,
+                        '*' => TokenType::StarEqual,
+                        _ => TokenType::SlashEqual,
+                    };
+                    let text = &self.source[start..self.cursor];
+                    tokens.push(Token::new(tt, text, self.line));
+                }
+
                 // '<=' otherwise a single '<'
                 '<' => {
                     self.cursor += c.len_utf8();
