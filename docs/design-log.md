@@ -41,6 +41,7 @@ nested arrays (arrays inside objects and the other way round).
 - [ ] `"${t.text}"`: interpolation takes only a variable name (#102 rule); allow field paths?
 - [ ] String keys, computed keys, iterating over fields
 - [ ] Mutation (`o.a = x`) with deep reactivity (1b)
+- [ ] `for (p in items) { card(p) }` renders nothing: a bare call in a loop or `if` body inside an element adds nothing to the HTML (#98 rule), even when it returns a component. Add component values there, like React? (Found while writing `examples/data-page.fmyr`, which writes its cards inline instead.)
 
 ---
 
