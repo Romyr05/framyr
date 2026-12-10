@@ -333,6 +333,32 @@ impl Environment {
                     }
                 }
             }
+            // The array is evaluated once, before the first item. Each item
+            // gets a fresh scope holding the loop variable, and the body is a
+            // block inside it, so a closure made in the body keeps that item.
+            TopLevel::For {
+                name,
+                iterable,
+                body,
+                line,
+            } => {
+                let Value::Array(array) = self.evaluate(iterable)? else {
+                    return Err(RuntimeError::new(
+                        iterable.line().unwrap_or(*line),
+                        RuntimeErrorKind::NotIterable,
+                    ));
+                };
+                for item in &array.items {
+                    let flow = self.in_new_scope(|env| {
+                        env.define(name, Some(item.clone()), *line)?;
+                        env.execute_block(body, print_values)
+                    })?;
+                    if flow != Flow::Continue {
+                        // render or return: leave the loop and pass it outward
+                        return Ok(flow);
+                    }
+                }
+            }
         }
         Ok(Flow::Continue)
     }

@@ -43,6 +43,8 @@ pub enum TokenType {
     If,
     Else,
     While,
+    For,
+    In,
     Button,
     Box,
     Text,

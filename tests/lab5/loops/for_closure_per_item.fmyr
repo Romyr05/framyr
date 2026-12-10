@@ -1,0 +1,8 @@
+# each item gets a fresh scope, so a closure keeps the item it was made with
+let first = null
+for (i in [1, 2]) {
+  if (i == 1) {
+    first = function() { return i }
+  }
+}
+print(first())   # expect: 1

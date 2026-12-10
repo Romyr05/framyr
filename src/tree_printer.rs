@@ -145,6 +145,20 @@ pub fn print_statement(item: &TopLevel<'_>) -> String {
                 print_block("body", body)
             )
         }
+        // (for x items (body s1 s2))
+        TopLevel::For {
+            name,
+            iterable,
+            body,
+            ..
+        } => {
+            format!(
+                "(for {} {} {})",
+                name,
+                print_expr(iterable),
+                print_block("body", body)
+            )
+        }
     }
 }
 

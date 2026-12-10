@@ -104,6 +104,7 @@ pub enum RuntimeErrorKind {
         index: f64,
         length: usize,
     },
+    NotIterable,
     // ---- element attributes
     // the str is the attribute name, e.g. "padding"
     AttributeMustBeString(&'static str),
@@ -168,6 +169,7 @@ impl fmt::Display for RuntimeErrorKind {
                 "Index {} is out of range for an array of length {}.",
                 index, length
             ),
+            NotIterable => write!(f, "for can only loop over arrays."),
             AttributeMustBeString(attribute) => write!(f, "{} must be a string.", attribute),
             AttributeMustBeText(attribute) => write!(f, "{} must be text.", attribute),
             AttributeMustBeBoolean(attribute) => {

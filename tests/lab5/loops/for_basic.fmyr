@@ -1,0 +1,4 @@
+for (n in ["Ann", "Bo"]) {
+  print("hi ${n}")   # expect: hi Ann
+                     # expect: hi Bo
+}

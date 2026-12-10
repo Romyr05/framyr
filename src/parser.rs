@@ -106,6 +106,14 @@ pub enum TopLevel<'a> {
         condition: Expr<'a>,
         body: Vec<TopLevel<'a>>,
     },
+    // for (name in iterable) { body }: runs body once per array item, with
+    // name bound to the item; line points at the name for error messages
+    For {
+        name: String,
+        iterable: Expr<'a>,
+        body: Vec<TopLevel<'a>>,
+        line: usize,
+    },
 }
 
 impl<'a> Parser<'a> {
@@ -819,6 +827,25 @@ impl<'a> Parser<'a> {
         Ok(TopLevel::While { condition, body })
     }
 
+    // for ( IDENTIFIER in expression ) { statements }   (the `for` was already consumed)
+    fn for_statement(&mut self) -> Result<TopLevel<'static>, ParseError<'a>> {
+        self.expect(TokenType::LeftParen, "Expected '(' after 'for'")?;
+        let name = *self.expect(
+            TokenType::Identifier,
+            "Expected loop variable name after '('",
+        )?;
+        self.expect(TokenType::In, "Expected 'in' after loop variable")?;
+        let iterable = self.expression()?;
+        self.expect(TokenType::RightParen, "Expected ')' after for clause")?;
+        let body = self.control_body("for")?;
+        Ok(TopLevel::For {
+            name: name.lexeme.to_string(),
+            iterable,
+            body,
+            line: name.line,
+        })
+    }
+
     // one child of an element body: a nested element, a let, a function, a return,
     // an assignment, or an expression
     // (also if/else bodies and script bodies, which pass allow_elements = false:
@@ -853,6 +880,8 @@ impl<'a> Parser<'a> {
             self.if_statement()
         } else if self.consume_on_type(&[TokenType::While]) {
             self.while_statement()
+        } else if self.consume_on_type(&[TokenType::For]) {
+            self.for_statement()
         } else if self.consume_on_type(&[TokenType::Initialize]) {
             self.let_declaration()
         } else if self.consume_on_type(&[TokenType::Const]) {
@@ -1016,6 +1045,8 @@ impl<'a> Parser<'a> {
             self.if_statement()?
         } else if self.consume_on_type(&[TokenType::While]) {
             self.while_statement()?
+        } else if self.consume_on_type(&[TokenType::For]) {
+            self.for_statement()?
         } else if self.is_at_assignment() {
             self.assignment_statement()?
         } else {
@@ -1372,5 +1403,6 @@ fn statement_depth(statement: &TopLevel<'_>) -> usize {
                 .max(else_depth)
         }
         TopLevel::While { condition, body } => expr_depth(condition).max(1 + block_depth(body)),
+        TopLevel::For { iterable, body, .. } => expr_depth(iterable).max(1 + block_depth(body)),
     }
 }
