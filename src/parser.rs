@@ -368,12 +368,12 @@ impl<'a> Parser<'a> {
         Ok(node)
     }
 
-    // * and /
+    // * / and %
     fn factor(&mut self) -> Result<Expr<'static>, ParseError<'a>> {
         let mut node = self.unary()?;
 
         let mut levels = 0;
-        while self.consume_on_type(&[TokenType::Star, TokenType::Slash]) {
+        while self.consume_on_type(&[TokenType::Star, TokenType::Slash, TokenType::Percent]) {
             if levels == 0 {
                 levels = self.enter_with_left(&node)?;
             } else {

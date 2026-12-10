@@ -160,6 +160,12 @@ impl Environment {
                 let (a, b) = number_operands(operator, &left, &right)?;
                 Ok(Value::Number(a / b)) // a / 0 yields inf (IEEE 754)
             }
+            // remainder with the sign of the left side, as in JavaScript:
+            // -7 % 3 is -1; x % 0 is NaN
+            TokenType::Percent => {
+                let (a, b) = number_operands(operator, &left, &right)?;
+                Ok(Value::Number(a % b))
+            }
             TokenType::Caret => {
                 let (a, b) = number_operands(operator, &left, &right)?;
                 Ok(Value::Number(a.powf(b)))

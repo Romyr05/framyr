@@ -90,6 +90,7 @@ impl<'a> Tokenizer<'a> {
             '-' => Some(TokenType::Minus),
             '*' => Some(TokenType::Star),
             '/' => Some(TokenType::Slash),
+            '%' => Some(TokenType::Percent),
             '.' => Some(TokenType::Dot),
             '^' => Some(TokenType::Caret),
             _ => None,
@@ -276,7 +277,7 @@ impl<'a> Tokenizer<'a> {
                 }
 
                 _ => match Self::single_char_type(c) {
-                    // other single-character tokens: ( ) + - * /
+                    // other single-character tokens: ( ) + - * / %
                     Some(tt) => {
                         self.cursor += c.len_utf8();
                         let text = &self.source[start..self.cursor];

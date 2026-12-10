@@ -97,7 +97,7 @@
         },
         {
           "name": "keyword.operator.arithmetic.framyr",
-          "match": "[-+*/^]"
+          "match": "[-+*/^%]"
         }
       ]
     }
