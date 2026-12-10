@@ -151,3 +151,11 @@
 6. Arrays print as `[1, "a", [2]]`: strings inside keep their quotes.
 7. `length` counts array items; its error is now `length() expects a string or an array.` `type_of` returns `array`.
 8. Arrays can't be changed yet (no `a[i] = x`, no `push`).
+
+### Objects (Phase 0)
+1. Added object literals `{ text: "milk", done: false }` and `{}`. Fields keep source order; newlines may separate them. (#132)
+2. Added field access `o.text`, postfix like calls and indexing, so `todos[1].text` works.
+3. Field names are words, keywords included (`{ text: "hi" }`), so the #141 todo example works. Repeated names are a syntax error.
+4. A non-object or a missing field is a runtime error, not `null`.
+5. `==` on objects is identity, like arrays. Objects print as `{text: "milk", done: false}`; `type_of` gives `object`.
+6. Objects can't be changed yet (no `o.a = x`).

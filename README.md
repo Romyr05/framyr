@@ -160,6 +160,7 @@ Boolean options require `true` or `false`; a wrong value is a runtime error (exi
 | Boolean | `true`, `false`                                                              | bool     |
 | Null    | `null`                                                                       | null     |
 | Array   | `[1, "a", true]`, `[]`; items are any expressions                            | array    |
+| Object  | `{ text: "milk", done: false }`, `{}`; field names are words, values any expressions | object |
 
 - Strings may contain literal newlines.
 - Any escape other than the five above is a syntax error (exit 65).
@@ -285,11 +286,13 @@ term        -> factor ( ( "+" | "-" ) factor )*
 factor      -> unary ( ( "*" | "/" ) unary )*
 unary       -> "-" unary | exponent
 exponent    -> call ( "^" unary )?
-call        -> primary ( "(" arguments? ")" | "[" expression "]" )*
+call        -> primary ( "(" arguments? ")" | "[" expression "]" | "." WORD )*
 arguments   -> expression ( "," expression )*
 primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
              | IDENTIFIER | element | "function" function
              | "(" expression ")" | "[" arguments? "]"
+             | "{" ( WORD ":" expression ( "," WORD ":" expression )* )? "}"
+WORD        -> IDENTIFIER or any keyword  # field names
 ```
 
 ## Parse output format
@@ -308,6 +311,7 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 - `render` prints as `(render <element> (title <expr>) (lang <expr>))`, with only the options present in the source
 - An interpolated string prints as `(interpolate <parts>...)`
 - An array literal prints as `(array <items>...)`, indexing as `(index <array> <index>)`, and a loop as `(for name <array> (body ...))`
+- An object literal prints as `(object (name <expr>)...)`, field access as `(field <object> name)`
 
 ## Parser quirks
 
@@ -342,6 +346,7 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 | function   | `Value::Function(Rc<Function>)` | definition plus closure scope                     |
 | native     | `Value::Native(Native)`  | a built-in function such as `print`                      |
 | array      | `Value::Array(Rc<Array>)` | an ordered list of any values; can't be changed after it is made |
+| object     | `Value::Object(Rc<Object>)` | named fields in source order; can't be changed after it is made |
 
 - Typing: dynamic. A binding has no fixed type
 - Values are a Rust `enum` in `src/ast.rs`; see [Host implementation notes](#host-implementation-notes) for why
@@ -362,6 +367,7 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 | function  | its name, or a placeholder when anonymous     | `<fn f>`, `<fn>`                 |
 | native    | its name                                      | `<native fn print>`              |
 | array     | its items in brackets; strings inside keep their quotes and escapes | `[1, "a", [2]]`  |
+| object    | its fields in braces, in source order, strings quoted as in arrays | `{text: "milk", done: false}` |
 
 ### Truthiness
 
@@ -371,7 +377,7 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 | null                          | `null`  | never                                |
 | number                        | `0`, `-0` | every other number, including `NaN` |
 | string                        | `""`    | every non-empty string               |
-| component, script, function, array | never | always (`[]` too)             |
+| component, script, function, array, object | never | always (`[]` and `{}` too) |
 
 `not` returns the inverse truthiness as a bool.
 
@@ -399,7 +405,7 @@ Operands are evaluated left to right, and both are evaluated before the operator
 - Operands: any types, never an error
 - Values of different types are unequal
 - Functions are equal only to the same function value, so two counters from one factory are unequal
-- Arrays are equal only to the same array, as in JavaScript: `[1] == [1]` is `false`, while `let b = a` then `a == b` is `true`
+- Arrays are equal only to the same array, as in JavaScript: `[1] == [1]` is `false`, while `let b = a` then `a == b` is `true`. Objects follow the same rule
 
 #### Logical: `and or not`
 
@@ -424,6 +430,25 @@ print(length(links))   # 2
 - `a[i]`: `a` must be an array (`Can only index arrays.`) and `i` a whole number (`Array index must be a whole number.`) from `0` to `length(a) - 1` (`Index 2 is out of range for an array of length 2.`). All are runtime errors (exit 70); there is no `null` for a missing item
 - Arrays can't be changed after they are made: no `a[i] = x` and no `push` yet. Build a new array instead
 - An array used directly as page text is printed and escaped like any value, so `div() { cards }` shows `[<h1>A</h1>]` as text. Use `for` to put each component on the page
+
+### Objects
+
+```text
+let todos = [
+  { text: "milk", done: false },
+  { text: "eggs", done: true }
+]
+for (t in todos) {
+  print(t.text)   # milk, then eggs
+}
+```
+
+- `{ name: value, ... }` evaluates its values left to right into a new object. `{}` is empty. Newlines may separate fields
+- Field names are words, including keywords (`{ text: "hi" }`, `o.text`). A repeated name is `Duplicate field 'a'.` and a number is `Expected field name in object`, both syntax errors
+- `o.name`: `o` must be an object (`Can only read fields of objects.`) and have the field (`Object has no field 'name'.`). Both are runtime errors (exit 70); there is no `null` for a missing field
+- Objects can't be changed after they are made: `o.a = 1` is `Invalid assignment target.`
+- `for` loops over arrays only; looping over an object is `for can only loop over arrays.`
+- `${ }` in a string takes only a variable name, so write `print(t.text)` or bind it first, not `"${t.text}"`
 
 ### Components as values
 
@@ -708,7 +733,7 @@ Global bindings last for the run or session. Body-local storage usually lasts fo
 - **Parent-chain scopes.** Each `Scope` is an `Rc<RefCell<Scope>>` holding its bindings and a pointer to its parent, freed when nothing (running code, a child scope, or a function) points to it. A stack couldn't do this, because it frees scopes strictly in reverse order, which would break closures that outlive their call
 - **Breaking self-cycles.** A function stored in the scope it captured forms a reference cycle `Rc` alone never frees. When a block or call ends, the interpreter checks whether the only references left to its scope come from its own unreferenced functions; if so, it clears the scope. Longer cycles stay until the process exits (see Known limitations)
 - **Stack size.** The interpreter runs on a thread with a 256 MB stack, so the 1000-call and 1000-level limits are reached before the Rust stack runs out, in debug builds too
-- **Arrays.** An array is behind an `Rc`, so passing it around copies a pointer. Printing walks nested arrays with its own stack instead of recursing, so an array nested a million levels deep (built by a loop) prints instead of crashing
+- **Arrays and objects.** Each is behind an `Rc`, so passing one around copies a pointer. Printing walks nested arrays and objects with its own stack instead of recursing, so one nested a million levels deep (built by a loop) prints instead of crashing
 - **Interpolation.** The parser stores an interpolated string as its parts, so `x = x + "${y}"` keeps the in-place append
 
 ## Native functions
@@ -720,7 +745,7 @@ Natives are written in Rust and bound one scope outside the global scope before 
 | `print(x)`     | 1     | `null`  | Writes `x` to stdout using the value printing rules                            |
 | `to_string(x)` | 1     | string  | The text `print` would show                                                    |
 | `length(x)`    | 1     | number  | Characters in a string or items in an array; anything else is `length() expects a string or an array.` |
-| `type_of(x)`   | 1     | string  | `number`, `string`, `bool`, `null`, `component`, `script`, `function`, or `array` |
+| `type_of(x)`   | 1     | string  | `number`, `string`, `bool`, `null`, `component`, `script`, `function`, `array`, or `object` |
 
 ## Errors and diagnostics
 
@@ -914,7 +939,7 @@ This writes `examples/interactive.html` with `<html lang="en">`, a `<title>`, an
 - **`src` only inlines on raw-text elements.** On `script`, `style`, and `stylesheet` it reads the file instead of emitting `src` (or `<link>`), so remote URLs aren't supported there. On `image` it is a plain HTML attribute.
 - **Some function cycles are never freed.** A function made in an inner block and assigned to an outer variable keeps its scope until the process exits. Harmless for a single page build, but a long REPL session can grow.
 - **One numeric type.** All numbers are `f64`, so whole numbers are floating point too.
-- **Arrays can't be changed.** No `a[i] = x`, `push`, or other methods yet; they come with deep reactivity (#132, #141).
+- **Arrays and objects can't be changed.** No `a[i] = x`, `o.a = x`, `push`, or other methods yet; they come with deep reactivity (#132, #141).
 
 ## Changelog
 
@@ -934,3 +959,4 @@ This writes `examples/interactive.html` with `<html lang="en">`, a `<title>`, an
 | Styling           | `id` and `class` emit HTML attributes; `align`, `padding`, `margin`, `height`, `width`, `border`, and `color` emit CSS; numbers become pixels for lengths. Added `stylesheet()` as an alias for `style()`. |
 | Native components | Added `input`, `checkbox`, `radio`, `slider`, `dropdown`, `option`, `icon`, `list`, `item`, `grid`, `row`, and `column`. `box` is now a `div` with a default border; `image` renders `<img>` with `src` and `alt`. Component options are contextual names rather than reserved keywords. |
 | Arrays            | Array literals `[1, 2]`, indexing `a[i]`, `for (x in items) { }` loops (also inside element bodies), `length` and `type_of` for arrays. Arrays can't be changed yet. |
+| Objects           | Object literals `{ text: "milk" }`, field access `o.text` (any word as a field name), `type_of` gives `object`. Objects can't be changed yet. |
