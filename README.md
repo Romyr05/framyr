@@ -85,6 +85,7 @@ code --install-extension extensions/framyr-0.1.0.vsix
 | `grid`                 | `<div>` with a default `display:grid;`                                       |
 | `row`                  | `<div>` with a default `display:flex;flex-direction:row;`                    |
 | `column`               | `<div>` with a default `display:flex;flex-direction:column;`                 |
+| `fragment`             | No tag: its children go straight into the parent, so a function can return several siblings. Takes no attributes |
 | `script`               | JavaScript, written in the body or linked with `src`, placed at the end of `<body>` |
 | `style` / `stylesheet` | CSS, written in the body or linked with `src`, placed in `<head>`; two names for the same element |
 
@@ -259,7 +260,8 @@ element     -> ELEMENT "(" attributes? ")" ( "{" body "}" )?
                                          # (optional)
 ELEMENT     -> "button" | "box" | "text" | "image" | "div" | "par" | "input"
              | "checkbox" | "radio" | "slider" | "dropdown" | "option" | "icon"
-             | "list" | "item" | "grid" | "row" | "column" | "script" | "style"
+             | "list" | "item" | "fragment" | "grid" | "row" | "column" | "script"
+             | "style"
              | "stylesheet"
 attributes  -> attribute ( "," attribute )*
 attribute   -> ( ATTRIBUTE | IDENTIFIER ) "=" expression
@@ -395,6 +397,23 @@ Operands are evaluated left to right, and both are evaluated before the operator
 - Operands: any types, tested with the truthiness rule
 - Returns a bool
 - Short-circuit: `and` skips its right side when the left is falsey, `or` when the left is truthy
+
+### fragment
+
+```text
+function header(title) {
+  return fragment() {
+    text() { title }
+    par() { "subtitle" }
+  }
+}
+div() { header("Hi") }   # <div><h1>Hi</h1><p>subtitle</p></div>
+```
+
+- Renders its body with no wrapper tag, in place. Text is escaped and styles/scripts still go to `<head>` and the end of `<body>`, as in any element
+- Written `fragment() { ... }`, with `()` like every element, and the body is required. Any attribute is a syntax error, e.g. `id is not supported on fragment.`
+- Its body is a scope like any element body
+- `type_of` gives `component`
 
 ### Components as values
 
@@ -901,3 +920,4 @@ This writes `examples/interactive.html` with `<html lang="en">`, a `<title>`, an
 | Robustness        | String escapes `\" \\ \n \t \$` (raw inside `script`/`style`), a 1000-level nesting limit, `${name}` string interpolation, elements inside `if`/`while`, `const` declarations. |
 | Styling           | `id` and `class` emit HTML attributes; `align`, `padding`, `margin`, `height`, `width`, `border`, and `color` emit CSS; numbers become pixels for lengths. Added `stylesheet()` as an alias for `style()`. |
 | Native components | Added `input`, `checkbox`, `radio`, `slider`, `dropdown`, `option`, `icon`, `list`, `item`, `grid`, `row`, and `column`. `box` is now a `div` with a default border; `image` renders `<img>` with `src` and `alt`. Component options are contextual names rather than reserved keywords. |
+| Fragment          | `fragment() { ... }` renders its children with no wrapper tag, so a function can return several sibling elements. |
