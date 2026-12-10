@@ -243,7 +243,10 @@ letDecl     -> "let" IDENTIFIER ( "=" expression )?
 constDecl   -> "const" IDENTIFIER "=" expression
 funDecl     -> "function" IDENTIFIER function
 function    -> "(" params? ")" block
-params      -> IDENTIFIER ( "," IDENTIFIER )*
+params      -> param ( "," param )*
+param       -> IDENTIFIER ( "=" expression )?
+                                         # after a param with a default,
+                                         # every later param needs one
 returnStmt  -> "return" expression?
 renderStmt  -> "render" "(" expression ( "," renderOption )* ")"
 renderOption -> ("title" | "lang") "=" expression
@@ -281,7 +284,9 @@ factor      -> unary ( ( "*" | "/" ) unary )*
 unary       -> "-" unary | exponent
 exponent    -> call ( "^" unary )?
 call        -> primary ( "(" arguments? ")" )*
-arguments   -> expression ( "," expression )*
+arguments   -> expression ( "," expression )* ( "," named )*
+             | named ( "," named )*
+named       -> IDENTIFIER "=" expression
 primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
              | IDENTIFIER | element | "function" function
              | "(" expression ")"
@@ -297,8 +302,8 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 - Numbers include a fractional part: `2.0`
 - Declarations print as `(let name <expr>)`, `(let name)` when uninitialized, and `(const name <expr>)`
 - Assignments print as `(= name <expr>)`
-- Calls print as `(call <callee> <args>...)`, so `print(x)` is `(call print x)`
-- A function declaration prints as `(fun name (a b) (body ...))`, a function expression as `(fun (a b) (body ...))`
+- Calls print as `(call <callee> <args>...)`, so `print(x)` is `(call print x)`. A named argument prints as `(= name <expr>)` after the positional ones
+- A function declaration prints as `(fun name (a b) (body ...))`, a function expression as `(fun (a b) (body ...))`. A parameter with a default prints as `(= b <default>)`
 - `return` prints as `(return <expr>)` or `(return)`
 - `render` prints as `(render <element> (title <expr>) (lang <expr>))`, with only the options present in the source
 - An interpolated string prints as `(interpolate <parts>...)`
@@ -661,7 +666,10 @@ Global bindings last for the run or session. Body-local storage usually lasts fo
 - Declaration: `function name(a, b) { ... }` binds `name` in the current scope, like `let`. Declaring it twice in one scope is `Variable 'name' already declared.`; duplicate parameter names are a syntax error
 - Expression: `function(a, b) { ... }` is a value, e.g. `let f = function(x) { return x * 2 }`
 - Calls: `f(args)`. The callee, then the arguments left to right, are evaluated in the caller's scope. Each call gets a fresh scope holding the parameters, linked to the function's closure
-- Arity: the argument count must equal the parameter count, for user functions and natives alike: `Expected 2 arguments but got 1.` (exit 70)
+- Arity: the argument count must equal the parameter count, for user functions and natives alike: `Expected 2 arguments but got 1.` (exit 70). With defaults, the message gives the range: `Expected 1 to 2 arguments but got 3.`
+- Defaults: `function card(title, tint = "blue") { ... }`. A call may leave out parameters that have a default. The default is evaluated at each call that needs it, in the call's scope, so it can use earlier parameters (`b = a * 2`). Once a parameter has a default, every later one needs one too (a syntax error otherwise)
+- Named arguments: `card("A", tint = "green")` or `card(tint = "x", title = "C")`. Positional arguments come first (a syntax error otherwise); each parameter gets its positional argument, else its named one, else its default. `Unknown argument 'z'.`, `Argument 'a' given twice.`, and `Missing argument 'a'.` are runtime errors (exit 70); a name repeated in one call is a syntax error. Natives take no named arguments: `print() does not take named arguments.`
+- Parameter and argument names follow the identifier rule, so keywords such as `color` or `width` can't be used
 - Calling a non-function: `Can only call functions.` (exit 70)
 - `return expression` ends the call from any depth of `if`/`while`. A bare `return`, or no `return`, gives `null`
 - Bare expressions inside a function body are evaluated but not echoed, even under `--eval`
@@ -901,3 +909,4 @@ This writes `examples/interactive.html` with `<html lang="en">`, a `<title>`, an
 | Robustness        | String escapes `\" \\ \n \t \$` (raw inside `script`/`style`), a 1000-level nesting limit, `${name}` string interpolation, elements inside `if`/`while`, `const` declarations. |
 | Styling           | `id` and `class` emit HTML attributes; `align`, `padding`, `margin`, `height`, `width`, `border`, and `color` emit CSS; numbers become pixels for lengths. Added `stylesheet()` as an alias for `style()`. |
 | Native components | Added `input`, `checkbox`, `radio`, `slider`, `dropdown`, `option`, `icon`, `list`, `item`, `grid`, `row`, and `column`. `box` is now a `div` with a default border; `image` renders `<img>` with `src` and `alt`. Component options are contextual names rather than reserved keywords. |
+| Named arguments   | Parameter defaults `function f(a, b = 1)` and named arguments `f(1, b = 2)`, with errors for unknown, repeated, and missing arguments. |

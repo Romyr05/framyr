@@ -10,6 +10,36 @@ not built.
 
 ---
 
+## 2026-12-11: Named arguments with defaults (Phase 0)
+
+**Decided by:** Romyr asked for the recommended options to be built (branch
+`feat/named-arguments`); not yet reviewed item by item. **Team status:**
+proposed until d3nzus agrees.
+
+| Question | Decision | Why |
+|---|---|---|
+| Default syntax | `function f(a, b = 1)` | Same `name = value` shape as attributes and named arguments |
+| When a default runs | At each call that leaves the parameter out, in the call's scope, so it sees earlier parameters | Same as JavaScript. A default evaluated once at definition would be shared between calls |
+| Default order | After one default, every later parameter needs one | A positional call then fills parameters left to right with no gaps |
+| Named arguments | `f(1, b = 2)`: positional first, then named | Like element attributes; no ambiguity about which positional goes where |
+| Errors | Unknown name, given twice, missing: runtime. Repeated name in one call, positional after named, required after default: syntax | Only the runtime knows which function is called; the rest is visible in the source |
+| Natives | No named arguments | Natives have no parameter names |
+
+### Rejected, and why
+
+| Option | Why not |
+|---|---|
+| Defaults evaluated once, at definition (Python) | A default array or object would be shared between calls |
+| Required parameters after defaults (JavaScript allows it) | Callers would have to pass `null` to reach a later required one |
+
+### Still open
+
+- [ ] d3nzus agrees on the choices above
+- [ ] Attribute keywords (`color`, `width`, `id`, ...) can't be parameter names, so a component function can't offer `color = ...` the way elements do. Allow them as contextual names?
+- [ ] How named arguments compile into JS handlers later (an options object, or positional after resolving)
+
+---
+
 ## 2026-12-11: Hybrid live-state plan and WASM compute
 
 **Decided by:** Romyr. **Team status:** proposed on top of d3nzus's roadmap

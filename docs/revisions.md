@@ -134,3 +134,10 @@
 6. `on_change` emits `onchange` and accepts a string or script component on form controls.
 7. Removed "yet" from unsupported-feature error messages, e.g. `on_click is not supported on script.` and `Operator not supported.`
 8. `form` renders `<form>` and is the only element that accepts `on_submit`. `on_click` and `on_hover` work on every tagged component; `on_focus` and `on_blur` are limited to buttons and form controls, which are the elements a browser can focus.
+
+### Named arguments with defaults (Phase 0)
+1. Parameters can have defaults: `function card(title, tint = "blue")`. A default is evaluated at each call that leaves the parameter out, and can use earlier parameters. (#132)
+2. After a parameter with a default, every later one needs one too.
+3. Calls can name arguments after the positional ones: `card("A", tint = "green")`, `card(tint = "x", title = "C")`.
+4. New errors: `Unknown argument 'z'.`, `Argument 'a' given twice.`, `Missing argument 'a'.`, `print() does not take named arguments.` (runtime); `Duplicate argument 'a'.`, `Positional arguments must come before named arguments.`, `Parameter 'b' needs a default value because an earlier one has one.` (syntax).
+5. A function with defaults reports a range: `Expected 1 to 2 arguments but got 3.` Without defaults the message is unchanged.
