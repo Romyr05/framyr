@@ -1,0 +1,3 @@
+# a call inside if/while parentheses is not followed by a body
+function yes() { return true }
+if (yes()) { print("if") }   # expect: if

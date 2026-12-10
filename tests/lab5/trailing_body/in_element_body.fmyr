@@ -1,0 +1,5 @@
+# a call with a body works as a child of an element
+function card(title, kid) { return div() { text() { title } kid } }
+div() {
+  card("T") { par() { "p" } }
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><div><h1>T</h1><p>p</p></div></div></body></html>

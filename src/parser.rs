@@ -454,6 +454,12 @@ impl<'a> Parser<'a> {
                 }
             }
             self.expect(TokenType::RightParen, "Expected ')' after arguments")?;
+            // A body right after the arguments, on the same line, is one more
+            // argument (#101): `card("T") { ... }` is `card("T", fragment() { ... })`.
+            // No valid program had `{` there before, so nothing changes meaning.
+            if self.is_type(TokenType::LeftBrace) {
+                arguments.push(self.trailing_body()?);
+            }
             node = Expr::Call {
                 callee: Box::new(node),
                 arguments,
@@ -462,6 +468,22 @@ impl<'a> Parser<'a> {
         }
         self.leave(levels);
         Ok(node)
+    }
+
+    // The `{ ... }` after a call's arguments: parsed like an element body and
+    // passed as a fragment, so it can hold elements, text, and statements, and
+    // renders without a tag of its own.
+    fn trailing_body(&mut self) -> Result<Expr<'static>, ParseError<'a>> {
+        let line = self.peek().line;
+        let children = self.parse_element_body(TokenType::Fragment, "trailing", None)?;
+        Ok(Expr::Element {
+            element: Box::new(Element {
+                kind: TokenType::Fragment,
+                attributes: Vec::new(),
+                children,
+                line,
+            }),
+        })
     }
 
     // numbers

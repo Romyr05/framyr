@@ -1,0 +1,5 @@
+# the body after a call's arguments is passed as one more argument
+function card(title, kid) {
+  return div(class = "card") { text() { title } kid }
+}
+print(card("Hi") { par() { "body" } })   # expect: <div class="card"><h1>Hi</h1><p>body</p></div>

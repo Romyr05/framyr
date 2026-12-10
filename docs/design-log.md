@@ -10,6 +10,35 @@ not built.
 
 ---
 
+## 2026-12-11: Trailing body for calls (#101)
+
+**Decided by:** Romyr asked for the non-blocked issues to be built with the
+recommended options (branch `feat/trailing-body`, stacked on `feat/fragment`);
+not yet reviewed item by item. **Team status:** proposed until d3nzus agrees.
+
+| Question | Decision | Why |
+|---|---|---|
+| Syntax | `f(args) { body }`, `{` on the same line as `)` | The form #101 asks for. `{` after a call's `)` was always a syntax error, so no existing program changes meaning; `if (f()) {` and `while (f()) {` are untouched because their `)` is not a call's |
+| How it reaches the function | One more positional argument, the last one | Like Kotlin/Compose and Swift trailing closures. Needs no reserved parameter name and no named arguments (#146 is a separate PR) |
+| What the body is | A `fragment` of the body (element-body rules, own scope, no wrapper tag) | Several children at once with no extra `div`. Reuses #145, which is why this branch is stacked on it |
+| Implementation | Parser only: the call gets one more argument, a fragment element | The evaluator, generator, and `--parse` output need no change |
+
+### Rejected, and why
+
+| Option | Why not |
+|---|---|
+| Bind the body to a parameter named `children` (React, Dioxus) | Reserves a name and only fits once named arguments land; positional works today |
+| Pass the body as a function to call (Compose's lambda) | Components are snapshots already; a function adds a call the user must remember |
+| A body with no parentheses, `card { }` | That is the optional-`()` question of #117, still undecided |
+
+### Still open
+
+- [ ] d3nzus agrees on the choices above
+- [ ] If #146 (named arguments) merges, should the body also be allowed as `children = ...`, or stay positional only?
+- [ ] #146 also changes the parser's call loop. A trial merge of `src/parser.rs` gave one conflict (both add a function at the same place: keep both) plus one fix: `let (arguments, named)` must become `let (mut arguments, named)`. Not built or tested merged
+
+---
+
 ## 2026-12-11: `fragment` (Phase 0)
 
 **Decided by:** Romyr asked for the recommended options to be built (branch

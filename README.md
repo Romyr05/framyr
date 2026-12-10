@@ -282,7 +282,8 @@ term        -> factor ( ( "+" | "-" ) factor )*
 factor      -> unary ( ( "*" | "/" ) unary )*
 unary       -> "-" unary | exponent
 exponent    -> call ( "^" unary )?
-call        -> primary ( "(" arguments? ")" )*
+call        -> primary ( "(" arguments? ")" trailing? )*
+trailing    -> "{" body "}"
 arguments   -> expression ( "," expression )*
 primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
              | IDENTIFIER | element | "function" function
@@ -311,6 +312,7 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 - A target that isn't a plain name, e.g. `(1 + 2) = 3`, is `Invalid assignment target.`, a syntax error (exit 65)
 - `else` must follow the closing `}` on the same line (`} else {`), because the newline after `}` ends the `if`
 - A call is a postfix operator, so `f(1)`, `make()()`, and `(g)(1)` all parse. A newline between the callee and `(` ends the statement instead
+- A `{` right after a call's `)` starts a trailing body, which becomes one more argument (see [Passing a body to a function](#passing-a-body-to-a-function)). A newline between `)` and `{` ends the statement instead, except inside `( )`, where newlines are ignored
 - `^` is right-associative and binds tighter than unary `-`: `2^3^2` is `2^(3^2)` and `-2^2` is `-(2^2)`
 - Comparisons are left-associative, so `1 < 2 < 3` parses as `(1 < 2) < 3` and then fails at runtime: `Operands must be numbers.` (exit 70)
 - `print x` is a syntax error (a name followed by a stray value); `print()` parses and fails with a runtime arity error
@@ -414,6 +416,28 @@ div() { header("Hi") }   # <div><h1>Hi</h1><p>subtitle</p></div>
 - Written `fragment() { ... }`, with `()` like every element, and the body is required. Any attribute is a syntax error, e.g. `id is not supported on fragment.`
 - Its body is a scope like any element body
 - `type_of` gives `component`
+
+### Passing a body to a function
+
+```text
+function card(title, kid) {
+  return div(class = "card") {
+    text() { title }
+    kid
+  }
+}
+let c = card("Hi") {
+  par() { "one" }
+  par() { "two" }
+}
+print(c)   # <div class="card"><h1>Hi</h1><p>one</p><p>two</p></div>
+```
+
+- `f(args) { body }` is `f(args, fragment() { body })`: the body is passed as the last argument, so the function needs a parameter for it. `card("Hi") { }` with a one-parameter `card` is `Expected 1 arguments but got 2.` (exit 70)
+- The body follows element-body rules: elements, escaped text, and statements, in its own scope. It renders with no wrapper tag, like `fragment`
+- `{` must be on the same line as `)` (inside `( )` newlines are ignored, as usual)
+- Works on any call, user function or native. Inside a script or style body the result is a component, so it is `Components are not allowed inside a script body.` (exit 70)
+- `--parse` shows the desugared call, e.g. `(call card Hi (fragment (par one) (par two)))`
 
 ### Components as values
 
@@ -921,3 +945,4 @@ This writes `examples/interactive.html` with `<html lang="en">`, a `<title>`, an
 | Styling           | `id` and `class` emit HTML attributes; `align`, `padding`, `margin`, `height`, `width`, `border`, and `color` emit CSS; numbers become pixels for lengths. Added `stylesheet()` as an alias for `style()`. |
 | Native components | Added `input`, `checkbox`, `radio`, `slider`, `dropdown`, `option`, `icon`, `list`, `item`, `grid`, `row`, and `column`. `box` is now a `div` with a default border; `image` renders `<img>` with `src` and `alt`. Component options are contextual names rather than reserved keywords. |
 | Fragment          | `fragment() { ... }` renders its children with no wrapper tag, so a function can return several sibling elements. |
+| Trailing body     | `f(args) { body }` passes the body to `f` as one more argument, a fragment. |

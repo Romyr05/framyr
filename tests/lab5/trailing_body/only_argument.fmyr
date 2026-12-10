@@ -1,0 +1,3 @@
+# with no other arguments the body is the only one
+function wrap(kid) { return div() { kid } }
+print(wrap() { "plain" })   # expect: <div>plain</div>
