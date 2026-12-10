@@ -147,3 +147,13 @@
     ```
 2. Written with `()` like every other element, and the body is required. It takes no attributes.
 3. `fragment` is a keyword now, so it can't be a variable name.
+
+### Trailing body (#101)
+1. Added a body after a call: `f(args) { body }` is `f(args, fragment() { body })`. (#101)
+    ```
+    function card(title, kid) {
+      return div() { text() { title } kid }
+    }
+    print(card("Hi") { par() { "body" } })   # <div><h1>Hi</h1><p>body</p></div>
+    ```
+2. The `{` must be on the same line as the `)`; before this, `{` there was always a syntax error, so no existing program changes meaning.
