@@ -1,5 +1,6 @@
 use crate::ast::{
-    Attribute, Element, Expr, FunctionDef, RenderOption, RenderOptionKind, Value, can_be_component,
+    Attribute, Element, Expr, FunctionDef, NamedArgument, Param, RenderOption, RenderOptionKind,
+    Value, can_be_component,
 };
 use crate::components::{BodyPolicy, body_policy, resolve_attribute};
 use crate::errors::ParseError;
@@ -444,24 +445,65 @@ impl<'a> Parser<'a> {
                 levels += 1;
             }
             let paren = *self.advance();
-            let mut arguments = Vec::new();
-            if !self.is_type(TokenType::RightParen) {
-                loop {
-                    arguments.push(self.expression()?);
-                    if !self.consume_on_type(&[TokenType::Comma]) {
-                        break;
-                    }
-                }
-            }
+            let (arguments, named) = self.arguments()?;
             self.expect(TokenType::RightParen, "Expected ')' after arguments")?;
             node = Expr::Call {
                 callee: Box::new(node),
                 arguments,
+                named,
                 line: paren.line,
             };
         }
         self.leave(levels);
         Ok(node)
+    }
+
+    // arguments -> expression ( "," expression )* ( "," named )*  |  named ( "," named )*
+    // named     -> IDENTIFIER "=" expression
+    // A name followed by '=' is a named argument; once one appears, the rest
+    // must be named too, and no name may repeat.
+    fn arguments(
+        &mut self,
+    ) -> Result<(Vec<Expr<'static>>, Vec<NamedArgument<'static>>), ParseError<'a>> {
+        let mut arguments = Vec::new();
+        let mut named: Vec<NamedArgument<'static>> = Vec::new();
+        if self.is_type(TokenType::RightParen) {
+            return Ok((arguments, named));
+        }
+        loop {
+            if self.is_at_named_argument() {
+                let name = *self.advance();
+                self.advance(); // the '='
+                if named.iter().any(|existing| existing.name == name.lexeme) {
+                    return Err(ParseError {
+                        token: name,
+                        message: format!("Duplicate argument '{}'.", name.lexeme),
+                    });
+                }
+                let value = self.expression()?;
+                named.push(NamedArgument {
+                    name: name.lexeme.to_string(),
+                    value,
+                    line: name.line,
+                });
+            } else if named.is_empty() {
+                arguments.push(self.expression()?);
+            } else {
+                return Err(ParseError {
+                    token: *self.peek(),
+                    message: "Positional arguments must come before named arguments.".to_string(),
+                });
+            }
+            if !self.consume_on_type(&[TokenType::Comma]) {
+                break;
+            }
+        }
+        Ok((arguments, named))
+    }
+
+    fn is_at_named_argument(&self) -> bool {
+        self.peek().token_type == TokenType::Identifier
+            && self.peek_next().token_type == TokenType::Equal
     }
 
     // numbers
@@ -1086,7 +1128,9 @@ impl<'a> Parser<'a> {
     }
 
     // ( params? ) block: the part shared by declarations and expressions.
-    // params -> IDENTIFIER ( "," IDENTIFIER )*, no name twice.
+    // params -> param ( "," param )*, no name twice.
+    // param  -> IDENTIFIER ( "=" expression )?; after one default, every
+    // later parameter needs one too, so positional calls stay unambiguous.
     // The body holds statements only, like an if or while body.
     fn function_rest(
         &mut self,
@@ -1094,17 +1138,34 @@ impl<'a> Parser<'a> {
         line: usize,
     ) -> Result<Rc<FunctionDef<'static>>, ParseError<'a>> {
         self.expect(TokenType::LeftParen, "Expected '(' before parameters")?;
-        let mut params: Vec<String> = Vec::new();
+        let mut params: Vec<Param<'static>> = Vec::new();
         if !self.is_type(TokenType::RightParen) {
             loop {
                 let param = *self.expect(TokenType::Identifier, "Expected parameter name")?;
-                if params.iter().any(|existing| existing == param.lexeme) {
+                if params.iter().any(|existing| existing.name == param.lexeme) {
                     return Err(ParseError {
                         token: param,
                         message: format!("Duplicate parameter '{}'.", param.lexeme),
                     });
                 }
-                params.push(param.lexeme.to_string());
+                let default = if self.consume_on_type(&[TokenType::Equal]) {
+                    Some(self.expression()?)
+                } else {
+                    if params.iter().any(|earlier| earlier.default.is_some()) {
+                        return Err(ParseError {
+                            token: param,
+                            message: format!(
+                                "Parameter '{}' needs a default value because an earlier one has one.",
+                                param.lexeme
+                            ),
+                        });
+                    }
+                    None
+                };
+                params.push(Param {
+                    name: param.lexeme.to_string(),
+                    default,
+                });
                 if !self.consume_on_type(&[TokenType::Comma]) {
                     break;
                 }
@@ -1283,11 +1344,19 @@ fn expr_depth(expr: &Expr<'_>) -> usize {
         Expr::Unary { right, .. } => 1 + expr_depth(right),
         Expr::Binary { left, right, .. } => 1 + expr_depth(left).max(expr_depth(right)),
         Expr::Element { element } => element_depth(element),
-        Expr::Function { def } => 1 + block_depth(&def.body),
+        Expr::Function { def } => function_depth(def),
         Expr::Call {
-            callee, arguments, ..
+            callee,
+            arguments,
+            named,
+            ..
         } => {
-            let arguments = arguments.iter().map(expr_depth).max().unwrap_or(0);
+            let arguments = arguments
+                .iter()
+                .chain(named.iter().map(|argument| &argument.value))
+                .map(expr_depth)
+                .max()
+                .unwrap_or(0);
             1 + expr_depth(callee).max(arguments)
         }
         // a string opens no level; its parts are literals and variables
@@ -1306,6 +1375,15 @@ fn element_depth(element: &Element<'_>) -> usize {
     1 + attributes.max(block_depth(&element.children))
 }
 
+// the body is one level deeper; a default is parsed outside the body
+fn function_depth(def: &FunctionDef<'_>) -> usize {
+    def.params
+        .iter()
+        .filter_map(|param| param.default.as_ref())
+        .map(expr_depth)
+        .fold(1 + block_depth(&def.body), usize::max)
+}
+
 fn block_depth(statements: &[TopLevel<'_>]) -> usize {
     statements.iter().map(statement_depth).max().unwrap_or(0)
 }
@@ -1315,7 +1393,7 @@ fn statement_depth(statement: &TopLevel<'_>) -> usize {
         TopLevel::Expr(expr) => expr_depth(expr),
         TopLevel::Element(element) => element_depth(element),
         TopLevel::Let { initializer, .. } => initializer.as_ref().map_or(0, expr_depth),
-        TopLevel::Function(def) => 1 + block_depth(&def.body),
+        TopLevel::Function(def) => function_depth(def),
         TopLevel::Return { value } => value.as_ref().map_or(0, expr_depth),
         TopLevel::Render {
             component, options, ..

@@ -262,13 +262,41 @@ pub struct RenderOption<'a> {
 }
 
 // What the parser knows about a function: its name (None for a function
-// expression), parameter names, and body. Kept behind Rc in the AST so that
+// expression), parameters, and body. Kept behind Rc in the AST so that
 // creating a function value at run time copies a pointer, not the body.
 #[derive(Debug)]
 pub struct FunctionDef<'a> {
     pub name: Option<String>,
-    pub params: Vec<String>,
+    pub params: Vec<Param<'a>>,
     pub body: Vec<TopLevel<'a>>,
+    pub line: usize,
+}
+
+// One parameter: its name, and the default used when a call leaves it out
+// (`color = "blue"`). The default is evaluated at each call that needs it.
+#[derive(Debug)]
+pub struct Param<'a> {
+    pub name: String,
+    pub default: Option<Expr<'a>>,
+}
+
+impl FunctionDef<'_> {
+    // How many parameters have no default: the fewest arguments a call needs.
+    // Defaults only come after every parameter without one.
+    pub fn required_params(&self) -> usize {
+        self.params
+            .iter()
+            .take_while(|param| param.default.is_none())
+            .count()
+    }
+}
+
+// `name = value` in a call, after the positional arguments; line points at
+// the name for error messages.
+#[derive(Debug, Clone)]
+pub struct NamedArgument<'a> {
+    pub name: String,
+    pub value: Expr<'a>,
     pub line: usize,
 }
 
@@ -302,10 +330,12 @@ pub enum Expr<'a> {
     Function {
         def: Rc<FunctionDef<'a>>,
     },
-    // callee(arguments); line is the '(' so errors point at the call
+    // callee(arguments, named = value); line is the '(' so errors point at
+    // the call. Positional arguments always come before named ones.
     Call {
         callee: Box<Expr<'a>>,
         arguments: Vec<Expr<'a>>,
+        named: Vec<NamedArgument<'a>>,
         line: usize,
     },
     // a string with ${name} in it (#102): "Score: ${s}" is the parts

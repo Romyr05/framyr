@@ -1,0 +1,2 @@
+function f(a) { return a }
+print(f(z = 2))   # expect runtime error: Unknown argument 'z'.

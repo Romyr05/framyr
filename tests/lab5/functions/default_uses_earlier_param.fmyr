@@ -1,0 +1,4 @@
+function f(a, b = a * 2) {
+  return b
+}
+print(f(3))   # expect: 6
