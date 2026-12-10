@@ -431,17 +431,29 @@ impl<'a> Parser<'a> {
         }
     }
 
-    // call -> primary ( "(" arguments? ")" )*
-    // A call is a postfix operator, so f(1), make()() and (g)(1) all parse.
+    // call -> primary ( "(" arguments? ")" | "[" expression "]" )*
+    // Calls and indexing are postfix operators, so f(1), make()(), (g)(1),
+    // a[0][1], and f()[0] all parse.
     fn call(&mut self) -> Result<Expr<'static>, ParseError<'a>> {
         let mut node = self.primary()?;
         let mut levels = 0;
-        while self.is_type(TokenType::LeftParen) {
+        while self.is_type(TokenType::LeftParen) || self.is_type(TokenType::LeftBracket) {
             if levels == 0 {
                 levels = self.enter_with_left(&node)?;
             } else {
                 self.enter()?;
                 levels += 1;
+            }
+            if self.is_type(TokenType::LeftBracket) {
+                let bracket = *self.advance();
+                let index = self.expression()?;
+                self.expect(TokenType::RightBracket, "Expected ']' after index")?;
+                node = Expr::Index {
+                    object: Box::new(node),
+                    index: Box::new(index),
+                    line: bracket.line,
+                };
+                continue;
             }
             let paren = *self.advance();
             let mut arguments = Vec::new();
@@ -557,6 +569,28 @@ impl<'a> Parser<'a> {
                 let keyword = *self.advance();
                 let def = self.function_rest(None, keyword.line)?;
                 Ok(Expr::Function { def })
+            }
+
+            // [a, b, c]; [] is an empty array. Newlines inside are whitespace
+            // (the scanner drops them), so a long array can span lines.
+            TokenType::LeftBracket => {
+                let bracket = *self.advance();
+                self.enter()?;
+                let mut elements = Vec::new();
+                if !self.is_type(TokenType::RightBracket) {
+                    loop {
+                        elements.push(self.expression()?);
+                        if !self.consume_on_type(&[TokenType::Comma]) {
+                            break;
+                        }
+                    }
+                }
+                self.leave(1);
+                self.expect(TokenType::RightBracket, "Expected ']' after array items")?;
+                Ok(Expr::Array {
+                    elements,
+                    line: bracket.line,
+                })
             }
 
             TokenType::LeftParen => {
@@ -1292,6 +1326,8 @@ fn expr_depth(expr: &Expr<'_>) -> usize {
         }
         // a string opens no level; its parts are literals and variables
         Expr::Interpolated { parts, .. } => parts.iter().map(expr_depth).max().unwrap_or(0),
+        Expr::Array { elements, .. } => 1 + elements.iter().map(expr_depth).max().unwrap_or(0),
+        Expr::Index { object, index, .. } => 1 + expr_depth(object).max(expr_depth(index)),
     }
 }
 

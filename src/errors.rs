@@ -96,7 +96,14 @@ pub enum RuntimeErrorKind {
         got: usize,
     },
     StackOverflow,
-    LengthExpectsString,
+    LengthExpectsStringOrArray,
+    // ---- arrays
+    NotIndexable,
+    IndexNotWholeNumber,
+    IndexOutOfRange {
+        index: f64,
+        length: usize,
+    },
     // ---- element attributes
     // the str is the attribute name, e.g. "padding"
     AttributeMustBeString(&'static str),
@@ -153,7 +160,14 @@ impl fmt::Display for RuntimeErrorKind {
                 write!(f, "Expected {} arguments but got {}.", expected, got)
             }
             StackOverflow => write!(f, "Stack overflow."),
-            LengthExpectsString => write!(f, "length() expects a string."),
+            LengthExpectsStringOrArray => write!(f, "length() expects a string or an array."),
+            NotIndexable => write!(f, "Can only index arrays."),
+            IndexNotWholeNumber => write!(f, "Array index must be a whole number."),
+            IndexOutOfRange { index, length } => write!(
+                f,
+                "Index {} is out of range for an array of length {}.",
+                index, length
+            ),
             AttributeMustBeString(attribute) => write!(f, "{} must be a string.", attribute),
             AttributeMustBeText(attribute) => write!(f, "{} must be text.", attribute),
             AttributeMustBeBoolean(attribute) => {

@@ -9,8 +9,9 @@ pub struct Tokenizer<'a> {
     cursor: usize,
     // 1-based line number, advanced as newlines are consumed, for error reports
     line: usize,
-    // how many ( are open; a newline inside parentheses is plain whitespace.
-    // { } doesn't count: lines inside an element body still end at their newline
+    // how many ( and [ are open; a newline inside parentheses or an array
+    // literal is plain whitespace. { } doesn't count: lines inside an element
+    // body still end at their newline
     depth: usize,
 }
 
@@ -85,6 +86,8 @@ impl<'a> Tokenizer<'a> {
             ')' => Some(TokenType::RightParen),
             '{' => Some(TokenType::LeftBrace),
             '}' => Some(TokenType::RightBrace),
+            '[' => Some(TokenType::LeftBracket),
+            ']' => Some(TokenType::RightBracket),
             ',' => Some(TokenType::Comma),
             '+' => Some(TokenType::Plus),
             '-' => Some(TokenType::Minus),
@@ -276,15 +279,16 @@ impl<'a> Tokenizer<'a> {
                 }
 
                 _ => match Self::single_char_type(c) {
-                    // other single-character tokens: ( ) + - * /
+                    // other single-character tokens: ( ) [ ] + - * /
                     Some(tt) => {
                         self.cursor += c.len_utf8();
                         let text = &self.source[start..self.cursor];
                         tokens.push(Token::new(tt, text, self.line));
-                        // track open parentheses; saturating_sub so a stray ')' can't underflow
+                        // track open parentheses and brackets; saturating_sub so a
+                        // stray ')' or ']' can't underflow
                         match tt {
-                            TokenType::LeftParen => self.depth += 1,
-                            TokenType::RightParen => {
+                            TokenType::LeftParen | TokenType::LeftBracket => self.depth += 1,
+                            TokenType::RightParen | TokenType::RightBracket => {
                                 self.depth = self.depth.saturating_sub(1) // if overflowed then stops it on the max boundary
                             }
                             _ => {}

@@ -600,6 +600,8 @@ fn may_run_code(expr: &Expr<'_>) -> bool {
         // its parts are literals and variables: turning them into text runs no
         // user code, so x = x + "${y}" keeps the fast in-place append
         Expr::Interpolated { parts, .. } => parts.iter().any(may_run_code),
+        Expr::Array { elements, .. } => elements.iter().any(may_run_code),
+        Expr::Index { object, index, .. } => may_run_code(object) || may_run_code(index),
         Expr::Literal { .. } | Expr::Variable { .. } | Expr::Function { .. } => false,
     }
 }

@@ -13,7 +13,9 @@ pub fn print_expr(expr: &Expr<'_>) -> String {
             // the match must stay exhaustive if that changes later.
             Value::Component(markup) => markup.to_html(),
             Value::Script(js) => crate::ast::script_tag(js),
-            Value::Function(_) | Value::Native(_) => crate::evaluator::stringify(value),
+            Value::Function(_) | Value::Native(_) | Value::Array(_) => {
+                crate::evaluator::stringify(value)
+            }
         },
         Expr::Unary { operator, right } => parenthesize(operator.lexeme, &[right.as_ref()]),
         Expr::Binary {
@@ -32,6 +34,15 @@ pub fn print_expr(expr: &Expr<'_>) -> String {
             let mut parts = vec!["call".to_string(), print_expr(callee)];
             parts.extend(arguments.iter().map(print_expr));
             format!("({})", parts.join(" "))
+        }
+        // [1, 2] -> (array 1.0 2.0)
+        Expr::Array { elements, .. } => {
+            let elements: Vec<&Expr<'_>> = elements.iter().collect();
+            parenthesize("array", &elements)
+        }
+        // a[0] -> (index a 0.0)
+        Expr::Index { object, index, .. } => {
+            parenthesize("index", &[object.as_ref(), index.as_ref()])
         }
         // "Score: ${s}" -> (interpolate Score:  s)
         Expr::Interpolated { parts, .. } => {

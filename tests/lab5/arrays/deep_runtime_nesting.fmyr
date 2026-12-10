@@ -1,0 +1,8 @@
+# arrays nested far past the 1000-level parse limit still print
+let a = []
+let i = 0
+while (i < 5000) {
+  a = [a]
+  i = i + 1
+}
+print(length(to_string(a)))   # expect: 10002

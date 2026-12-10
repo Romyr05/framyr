@@ -1,6 +1,6 @@
 // Tree-walking evaluator: walks an Expr and produces a runtime Value.
 // Post-order traversal: each node evaluates its children before itself.
-use crate::ast::{Expr, Value};
+use crate::ast::{Array, Expr, Value};
 use crate::environment::Environment;
 use crate::errors::{RuntimeError, RuntimeErrorKind};
 use crate::token_types::{Token, TokenType};
@@ -71,6 +71,28 @@ impl Environment {
                     args.push(self.evaluate(argument)?);
                 }
                 self.call(callee, args, *line)
+            }
+            // items left to right, then one new array holding them
+            Expr::Array { elements, .. } => {
+                let mut items = Vec::with_capacity(elements.len());
+                for element in elements {
+                    items.push(self.evaluate(element)?);
+                }
+                Ok(Value::Array(std::rc::Rc::new(Array { items })))
+            }
+            // the array, then the index; both are checked before reading
+            Expr::Index {
+                object,
+                index,
+                line,
+            } => {
+                let object = self.evaluate(object)?;
+                let index = self.evaluate(index)?;
+                let Value::Array(array) = object else {
+                    return Err(RuntimeError::new(*line, RuntimeErrorKind::NotIndexable));
+                };
+                let position = array_index(&index, array.items.len(), *line)?;
+                Ok(array.items[position].clone())
             }
         }
     }
@@ -221,6 +243,31 @@ pub(crate) fn is_truthy(value: &Value) -> bool {
     }
 }
 
+// Where `index` points in an array of `length` items: a whole number from 0
+// to length - 1. Anything else is an error rather than null, so a typo in an
+// index stops the build instead of silently printing nothing.
+fn array_index(index: &Value, length: usize, line: usize) -> Result<usize, RuntimeError> {
+    let Value::Number(n) = *index else {
+        return Err(RuntimeError::new(
+            line,
+            RuntimeErrorKind::IndexNotWholeNumber,
+        ));
+    };
+    if !n.is_finite() || n.fract() != 0.0 {
+        return Err(RuntimeError::new(
+            line,
+            RuntimeErrorKind::IndexNotWholeNumber,
+        ));
+    }
+    if n < 0.0 || n >= length as f64 {
+        return Err(RuntimeError::new(
+            line,
+            RuntimeErrorKind::IndexOutOfRange { index: n, length },
+        ));
+    }
+    Ok(n as usize)
+}
+
 // shared type check so the "must be numbers" message is written once
 fn number_operands(
     operator: &Token,
@@ -237,7 +284,7 @@ fn number_operands(
 }
 
 // how a value prints: numbers trimmed, strings unquoted, nil as "null",
-// functions as <fn name>.
+// functions as <fn name>, arrays as [1, 2, "a"].
 // Markup values print as the HTML they represent.
 pub fn stringify(value: &Value) -> String {
     match value {
@@ -249,5 +296,60 @@ pub fn stringify(value: &Value) -> String {
         Value::Script(js) => crate::ast::script_tag(js),
         Value::Function(function) => format!("{:?}", function),
         Value::Native(native) => format!("<native fn {}>", native.name()),
+        Value::Array(array) => stringify_array(array),
+    }
+}
+
+// [1, [2, 3], "a"]. Arrays can nest far deeper than the parser's 1000 levels
+// (a loop running `a = [a]`), so this walks them with a stack of its own
+// instead of recursing: a million levels would overflow Rust's stack and
+// abort the process. Each stack entry is an array being printed and the
+// position of its next item.
+fn stringify_array(array: &Array) -> String {
+    let mut out = String::from("[");
+    let mut stack: Vec<(&Array, usize)> = vec![(array, 0)];
+    while let Some(top) = stack.last_mut() {
+        let (current, index) = *top;
+        if index == current.items.len() {
+            out.push(']');
+            stack.pop();
+            continue;
+        }
+        top.1 += 1;
+        if index > 0 {
+            out.push_str(", ");
+        }
+        match &current.items[index] {
+            Value::Array(inner) => {
+                out.push('[');
+                stack.push((inner, 0));
+            }
+            item => out.push_str(&stringify_item(item)),
+        }
+    }
+    out
+}
+
+// An array item that is not an array prints like any value, except a string
+// keeps its quotes, so ["a, b"] and ["a", "b"] print differently. A quote,
+// backslash, newline, or tab inside it is shown as its escape (\", \\, \n, \t).
+fn stringify_item(value: &Value) -> String {
+    match value {
+        Value::Str(text) => {
+            let mut out = String::with_capacity(text.len() + 2);
+            out.push('"');
+            for c in text.chars() {
+                match c {
+                    '"' => out.push_str("\\\""),
+                    '\\' => out.push_str("\\\\"),
+                    '\n' => out.push_str("\\n"),
+                    '\t' => out.push_str("\\t"),
+                    c => out.push(c),
+                }
+            }
+            out.push('"');
+            out
+        }
+        other => stringify(other),
     }
 }

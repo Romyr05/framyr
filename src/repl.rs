@@ -91,8 +91,8 @@ fn needs_more_input(src: &str, first_line: usize) -> bool {
     let mut depth: isize = 0;
     for token in &tokens {
         match token.token_type {
-            TokenType::LeftParen | TokenType::LeftBrace => depth += 1,
-            TokenType::RightParen | TokenType::RightBrace => {
+            TokenType::LeftParen | TokenType::LeftBrace | TokenType::LeftBracket => depth += 1,
+            TokenType::RightParen | TokenType::RightBrace | TokenType::RightBracket => {
                 depth -= 1;
                 if depth < 0 {
                     return false;
