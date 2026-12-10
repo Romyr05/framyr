@@ -1,0 +1,2 @@
+function wrap(kid) { return div() { kid } }
+print(wrap("a") { "b" })   # expect runtime error: Expected 1 arguments but got 2.

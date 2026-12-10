@@ -1,0 +1,2 @@
+function wrap(kid) { return div() { kid } }
+print(wrap() { wrap() { "in" } })   # expect: <div><div>in</div></div>

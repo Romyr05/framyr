@@ -1,0 +1,7 @@
+# the body is its own scope, like an element body
+function wrap(kid) { return div() { kid } }
+let page = wrap() {
+  let y = 2
+  "y is ${y}"
+}
+print(page)   # expect: <div>y is 2</div>

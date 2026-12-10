@@ -1,0 +1,4 @@
+# at statement level a newline ends the call: the next line is not its body
+function wrap(kid) { return div() { kid } }
+wrap()
+{ "x" }   # expect error: Expected expression

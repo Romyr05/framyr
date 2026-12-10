@@ -1,0 +1,4 @@
+# inside ( ) newlines are ignored, so the body may start on the next line
+function wrap(kid) { return div() { kid } }
+print(wrap()
+  { "x" })   # expect: <div>x</div>

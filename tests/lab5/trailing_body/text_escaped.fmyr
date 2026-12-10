@@ -1,0 +1,3 @@
+# text in the body is escaped, like in an element body
+function wrap(kid) { return div() { kid } }
+print(wrap() { "a < b" })   # expect: <div>a &lt; b</div>

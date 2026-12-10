@@ -1,0 +1,2 @@
+function wrap(kid) { return kid }
+script() { wrap() { "a" } }   # expect runtime error: Components are not allowed inside a script body.

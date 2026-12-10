@@ -1,0 +1,7 @@
+# the body is a fragment: its children are siblings with no wrapper tag
+function wrap(kid) { return div() { kid } }
+let w = wrap() {
+  par() { "one" }
+  par() { "two" }
+}
+print(w)   # expect: <div><p>one</p><p>two</p></div>
