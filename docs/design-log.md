@@ -10,6 +10,33 @@ not built.
 
 ---
 
+## 2026-12-11: `fragment` (Phase 0)
+
+**Decided by:** Romyr asked for the recommended options to be built (branch
+`feat/fragment`); not yet reviewed item by item. **Team status:** proposed
+until d3nzus agrees.
+
+| Question | Decision | Why |
+|---|---|---|
+| Syntax | `fragment() { ... }`, not `fragment { ... }` as written in #132 | Every element is written with `()` today. Whether `()` becomes optional for all elements is #117, still open; if it does, `fragment { }` follows for free |
+| Attributes | None (`id`, `class`, styles, events are syntax errors) | Attributes need a tag to land on, and a fragment has none |
+| Output | Children inserted in place, text escaped, CSS to `<head>`, JS to the end of `<body>` | Same rules as every element body; the generator's existing tag-less path already does this |
+| Body | Required; it is a scope | Same as `div` |
+
+### Rejected, and why
+
+| Option | Why not |
+|---|---|
+| `fragment { ... }` with no parentheses | Would be the only element without `()`; the general question is #117 |
+| Returning an array of components instead | Arrays as children print as text today (#143); a fragment works without arrays |
+
+### Still open
+
+- [ ] d3nzus agrees on the choices above
+- [ ] Optional `()` for all elements (#117)
+
+---
+
 ## 2026-12-11: `%` and compound assignment (Phase 0)
 
 **Decided by:** Romyr asked for the recommended options to be built (branch
@@ -74,6 +101,7 @@ other #132 tasks (objects, `%`, compound assignment, modules, stdlib,
 - [ ] Array mutation syntax and semantics (`a[i] = x`, `push`) with deep reactivity (1b)
 - [ ] An array of components used directly as a child prints as escaped text; render each item instead (like React)?
 - [ ] Element names such as `item` and `text` are keywords, so they can't be loop variables
+
 
 ---
 

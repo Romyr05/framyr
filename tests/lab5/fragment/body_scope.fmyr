@@ -1,0 +1,5 @@
+# a fragment body is a scope like any element body
+div() {
+  fragment() { let x = 1 }
+  print(x)   # expect runtime error: Undefined variable 'x'.
+}

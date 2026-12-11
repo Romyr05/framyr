@@ -646,7 +646,7 @@ impl<'a> Parser<'a> {
                 token: kind,
                 message: "Expected an element keyword (button, box, text, image, form, div, par, \
                           input, checkbox, radio, slider, dropdown, icon, list, grid, row, \
-                          column, option, item, script, style, stylesheet)"
+                          column, option, item, fragment, script, style, stylesheet)"
                     .to_string(),
             });
         }

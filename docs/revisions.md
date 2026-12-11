@@ -161,3 +161,16 @@
     ```
 3. Like `=`, they are statements, not expressions: `let y = (x += 1)` and `a += b += 1` are syntax errors.
 4. `--parse` shows the stored form: `x += 1` prints as `(= x (+ x 1.0))`.
+
+### fragment (Phase 0)
+1. Added `fragment() { ... }`: renders its children with no wrapper tag, so a function can return several siblings. (#132)
+    ```
+    function header(title) {
+      return fragment() {
+        text() { title }
+        par() { "subtitle" }
+      }
+    }
+    ```
+2. Written with `()` like every other element, and the body is required. It takes no attributes.
+3. `fragment` is a keyword now, so it can't be a variable name.
