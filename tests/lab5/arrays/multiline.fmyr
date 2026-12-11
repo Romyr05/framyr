@@ -1,0 +1,6 @@
+# newlines inside [ ] are whitespace, like inside ( )
+let names = [
+  "Ann",
+  "Bo"
+]
+print(names)   # expect: ["Ann", "Bo"]

@@ -333,6 +333,32 @@ impl Environment {
                     }
                 }
             }
+            // The array is evaluated once, before the first item. Each item
+            // gets a fresh scope holding the loop variable, and the body is a
+            // block inside it, so a closure made in the body keeps that item.
+            TopLevel::For {
+                name,
+                iterable,
+                body,
+                line,
+            } => {
+                let Value::Array(array) = self.evaluate(iterable)? else {
+                    return Err(RuntimeError::new(
+                        iterable.line().unwrap_or(*line),
+                        RuntimeErrorKind::NotIterable,
+                    ));
+                };
+                for item in &array.items {
+                    let flow = self.in_new_scope(|env| {
+                        env.define(name, Some(item.clone()), *line)?;
+                        env.execute_block(body, print_values)
+                    })?;
+                    if flow != Flow::Continue {
+                        // render or return: leave the loop and pass it outward
+                        return Ok(flow);
+                    }
+                }
+            }
         }
         Ok(Flow::Continue)
     }
@@ -600,6 +626,8 @@ fn may_run_code(expr: &Expr<'_>) -> bool {
         // its parts are literals and variables: turning them into text runs no
         // user code, so x = x + "${y}" keeps the fast in-place append
         Expr::Interpolated { parts, .. } => parts.iter().any(may_run_code),
+        Expr::Array { elements, .. } => elements.iter().any(may_run_code),
+        Expr::Index { object, index, .. } => may_run_code(object) || may_run_code(index),
         Expr::Literal { .. } | Expr::Variable { .. } | Expr::Function { .. } => false,
     }
 }

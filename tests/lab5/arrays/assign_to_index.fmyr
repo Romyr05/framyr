@@ -1,0 +1,3 @@
+# arrays can't be changed yet: a[i] = x is not an assignment target
+let a = [1, 2]
+a[0] = 5   # expect error: Invalid assignment target.

@@ -1,0 +1,4 @@
+# element names are keywords, so `item` can't be a loop variable
+for (item in [1]) {   # expect error: Expected loop variable name after '('
+  print(item)
+}

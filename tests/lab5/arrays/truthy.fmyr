@@ -1,0 +1,5 @@
+# every array is truthy, even an empty one (as in JavaScript)
+if ([]) {
+  print("yes")   # expect: yes
+}
+print(not [])    # expect: false

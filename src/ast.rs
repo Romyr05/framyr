@@ -25,6 +25,23 @@ pub enum Value {
     Function(Rc<Function>),
     // A built-in function written in Rust, such as print.
     Native(Native),
+    // An array literal's items (#132). Shared through Rc, so passing an array
+    // around copies a pointer, not its items.
+    Array(Rc<Array>),
+}
+
+// The items of an array value. A struct of its own only so == can compare
+// identity: two arrays are equal only if they are the same array, as in
+// JavaScript, which islands compile to. [1] == [1] is false.
+#[derive(Debug)]
+pub struct Array {
+    pub items: Vec<Value>,
+}
+
+impl PartialEq for Array {
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::eq(self, other)
+    }
 }
 
 impl Value {
@@ -308,6 +325,17 @@ pub enum Expr<'a> {
         arguments: Vec<Expr<'a>>,
         line: usize,
     },
+    // [a, b, c]; line is the '[' so errors point at the literal
+    Array {
+        elements: Vec<Expr<'a>>,
+        line: usize,
+    },
+    // object[index]; line is the '[' so errors point at the indexing
+    Index {
+        object: Box<Expr<'a>>,
+        index: Box<Expr<'a>>,
+        line: usize,
+    },
     // a string with ${name} in it (#102): "Score: ${s}" is the parts
     // ["Score: ", s]. Each part is a string literal or a variable; the
     // evaluator turns each into text and joins them.
@@ -331,23 +359,29 @@ impl<'a> Expr<'a> {
             Expr::Function { def } => Some(def.line),
             Expr::Call { line, .. } => Some(*line),
             Expr::Interpolated { line, .. } => Some(*line),
+            Expr::Array { line, .. } => Some(*line),
+            Expr::Index { line, .. } => Some(*line),
         }
     }
 }
 
 // Whether the expression could ever produce markup. Only element literals,
-// variables, and calls (a function can return a component) can: a literal, a
-// unary, a binary, or a function expression is always a plain value. render() uses this to reject impossible roots while parsing and keeps
+// variables, calls (a function can return a component), and indexing (an
+// array can hold components) can: a literal, a unary, a binary, an array
+// literal, or a function expression is always a plain value. render() uses this to reject impossible roots while parsing and keeps
 // the runtime check for variables, whose value is unknown until they run.
 pub fn can_be_component(expr: &Expr<'_>) -> bool {
     match expr {
-        Expr::Element { .. } | Expr::Variable { .. } | Expr::Call { .. } => true,
+        Expr::Element { .. } | Expr::Variable { .. } | Expr::Call { .. } | Expr::Index { .. } => {
+            true
+        }
         Expr::Grouping { expression } => can_be_component(expression),
         // an interpolated string is always a string
         Expr::Literal { .. }
         | Expr::Unary { .. }
         | Expr::Binary { .. }
         | Expr::Function { .. }
-        | Expr::Interpolated { .. } => false,
+        | Expr::Interpolated { .. }
+        | Expr::Array { .. } => false,
     }
 }
