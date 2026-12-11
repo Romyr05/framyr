@@ -19,4 +19,4 @@ accepts them, and remain usable as ordinary variable names elsewhere.
 on_blur, on_change, on_click, on_focus, on_hover, on_submit
 
 ### Control
-const, else, function, if, let, return, while
+const, else, for, function, if, in, let, return, while

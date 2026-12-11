@@ -106,6 +106,14 @@ pub enum TopLevel<'a> {
         condition: Expr<'a>,
         body: Vec<TopLevel<'a>>,
     },
+    // for (name in iterable) { body }: runs body once per array item, with
+    // name bound to the item; line points at the name for error messages
+    For {
+        name: String,
+        iterable: Expr<'a>,
+        body: Vec<TopLevel<'a>>,
+        line: usize,
+    },
 }
 
 impl<'a> Parser<'a> {
@@ -368,12 +376,12 @@ impl<'a> Parser<'a> {
         Ok(node)
     }
 
-    // * and /
+    // * / and %
     fn factor(&mut self) -> Result<Expr<'static>, ParseError<'a>> {
         let mut node = self.unary()?;
 
         let mut levels = 0;
-        while self.consume_on_type(&[TokenType::Star, TokenType::Slash]) {
+        while self.consume_on_type(&[TokenType::Star, TokenType::Slash, TokenType::Percent]) {
             if levels == 0 {
                 levels = self.enter_with_left(&node)?;
             } else {
@@ -431,17 +439,29 @@ impl<'a> Parser<'a> {
         }
     }
 
-    // call -> primary ( "(" arguments? ")" )*
-    // A call is a postfix operator, so f(1), make()() and (g)(1) all parse.
+    // call -> primary ( "(" arguments? ")" | "[" expression "]" )*
+    // Calls and indexing are postfix operators, so f(1), make()(), (g)(1),
+    // a[0][1], and f()[0] all parse.
     fn call(&mut self) -> Result<Expr<'static>, ParseError<'a>> {
         let mut node = self.primary()?;
         let mut levels = 0;
-        while self.is_type(TokenType::LeftParen) {
+        while self.is_type(TokenType::LeftParen) || self.is_type(TokenType::LeftBracket) {
             if levels == 0 {
                 levels = self.enter_with_left(&node)?;
             } else {
                 self.enter()?;
                 levels += 1;
+            }
+            if self.is_type(TokenType::LeftBracket) {
+                let bracket = *self.advance();
+                let index = self.expression()?;
+                self.expect(TokenType::RightBracket, "Expected ']' after index")?;
+                node = Expr::Index {
+                    object: Box::new(node),
+                    index: Box::new(index),
+                    line: bracket.line,
+                };
+                continue;
             }
             let paren = *self.advance();
             let mut arguments = Vec::new();
@@ -557,6 +577,28 @@ impl<'a> Parser<'a> {
                 let keyword = *self.advance();
                 let def = self.function_rest(None, keyword.line)?;
                 Ok(Expr::Function { def })
+            }
+
+            // [a, b, c]; [] is an empty array. Newlines inside are whitespace
+            // (the scanner drops them), so a long array can span lines.
+            TokenType::LeftBracket => {
+                let bracket = *self.advance();
+                self.enter()?;
+                let mut elements = Vec::new();
+                if !self.is_type(TokenType::RightBracket) {
+                    loop {
+                        elements.push(self.expression()?);
+                        if !self.consume_on_type(&[TokenType::Comma]) {
+                            break;
+                        }
+                    }
+                }
+                self.leave(1);
+                self.expect(TokenType::RightBracket, "Expected ']' after array items")?;
+                Ok(Expr::Array {
+                    elements,
+                    line: bracket.line,
+                })
             }
 
             TokenType::LeftParen => {
@@ -785,6 +827,25 @@ impl<'a> Parser<'a> {
         Ok(TopLevel::While { condition, body })
     }
 
+    // for ( IDENTIFIER in expression ) { statements }   (the `for` was already consumed)
+    fn for_statement(&mut self) -> Result<TopLevel<'static>, ParseError<'a>> {
+        self.expect(TokenType::LeftParen, "Expected '(' after 'for'")?;
+        let name = *self.expect(
+            TokenType::Identifier,
+            "Expected loop variable name after '('",
+        )?;
+        self.expect(TokenType::In, "Expected 'in' after loop variable")?;
+        let iterable = self.expression()?;
+        self.expect(TokenType::RightParen, "Expected ')' after for clause")?;
+        let body = self.control_body("for")?;
+        Ok(TopLevel::For {
+            name: name.lexeme.to_string(),
+            iterable,
+            body,
+            line: name.line,
+        })
+    }
+
     // one child of an element body: a nested element, a let, a function, a return,
     // an assignment, or an expression
     // (also if/else bodies and script bodies, which pass allow_elements = false:
@@ -819,6 +880,8 @@ impl<'a> Parser<'a> {
             self.if_statement()
         } else if self.consume_on_type(&[TokenType::While]) {
             self.while_statement()
+        } else if self.consume_on_type(&[TokenType::For]) {
+            self.for_statement()
         } else if self.consume_on_type(&[TokenType::Initialize]) {
             self.let_declaration()
         } else if self.consume_on_type(&[TokenType::Const]) {
@@ -982,6 +1045,8 @@ impl<'a> Parser<'a> {
             self.if_statement()?
         } else if self.consume_on_type(&[TokenType::While]) {
             self.while_statement()?
+        } else if self.consume_on_type(&[TokenType::For]) {
+            self.for_statement()?
         } else if self.is_at_assignment() {
             self.assignment_statement()?
         } else {
@@ -1032,19 +1097,38 @@ impl<'a> Parser<'a> {
         })
     }
 
-    // an assignment starts with a name followed by '='
+    // an assignment starts with a name followed by '=' or a compound '+=' ...
     fn is_at_assignment(&self) -> bool {
         self.peek().token_type == TokenType::Identifier
-            && self.peek_next().token_type == TokenType::Equal
+            && is_assignment_operator(self.peek_next().token_type)
     }
 
     // NAME = expression   (nothing consumed yet; is_at_assignment checked the first two tokens)
+    // NAME += expression is stored as NAME = NAME + expression, so it follows
+    // every assignment rule (const check, in-place string append) for free.
     fn assignment_statement(&mut self) -> Result<TopLevel<'static>, ParseError<'a>> {
         let name = *self.advance();
-        self.advance(); // the '='
+        let operator = *self.advance(); // the '=' or '+=' ...
         self.skip_newlines(); // a line may end right after '=', like after an operator
-        let value = self.expression()?;
-        if self.is_type(TokenType::Equal) {
+        let mut value = self.expression()?;
+        let binary = match operator.token_type {
+            TokenType::PlusEqual => Some(TokenType::Plus),
+            TokenType::MinusEqual => Some(TokenType::Minus),
+            TokenType::StarEqual => Some(TokenType::Star),
+            TokenType::SlashEqual => Some(TokenType::Slash),
+            _ => None,
+        };
+        if let Some(binary) = binary {
+            value = Expr::Binary {
+                left: Box::new(Expr::Variable {
+                    name: name.lexeme.to_string(),
+                    line: name.line,
+                }),
+                operator: Token::new(binary, "", operator.line).to_static_operator(),
+                right: Box::new(value),
+            };
+        }
+        if is_assignment_operator(self.peek().token_type) {
             return Err(ParseError {
                 token: *self.peek(),
                 message: "Assignment is a statement and can't be chained.".to_string(),
@@ -1061,7 +1145,7 @@ impl<'a> Parser<'a> {
     // wasn't a plain name, e.g. `(1 + 2) = 3`
     fn expression_statement(&mut self) -> Result<TopLevel<'static>, ParseError<'a>> {
         let expr = self.expression()?;
-        if self.is_type(TokenType::Equal) {
+        if is_assignment_operator(self.peek().token_type) {
             return Err(ParseError {
                 token: *self.peek(),
                 message: "Invalid assignment target.".to_string(),
@@ -1272,6 +1356,18 @@ impl<'a> Parser<'a> {
     }
 }
 
+// = and the compound forms += -= *= /=
+fn is_assignment_operator(token_type: TokenType) -> bool {
+    matches!(
+        token_type,
+        TokenType::Equal
+            | TokenType::PlusEqual
+            | TokenType::MinusEqual
+            | TokenType::StarEqual
+            | TokenType::SlashEqual
+    )
+}
+
 // How many nesting levels (the ones enter() counts) the deepest path inside an
 // expression or statement uses. Every part of the tree was already checked
 // against MAX_NESTING when it was built, so this recursion is never deeper
@@ -1292,6 +1388,8 @@ fn expr_depth(expr: &Expr<'_>) -> usize {
         }
         // a string opens no level; its parts are literals and variables
         Expr::Interpolated { parts, .. } => parts.iter().map(expr_depth).max().unwrap_or(0),
+        Expr::Array { elements, .. } => 1 + elements.iter().map(expr_depth).max().unwrap_or(0),
+        Expr::Index { object, index, .. } => 1 + expr_depth(object).max(expr_depth(index)),
     }
 }
 
@@ -1336,5 +1434,6 @@ fn statement_depth(statement: &TopLevel<'_>) -> usize {
                 .max(else_depth)
         }
         TopLevel::While { condition, body } => expr_depth(condition).max(1 + block_depth(body)),
+        TopLevel::For { iterable, body, .. } => expr_depth(iterable).max(1 + block_depth(body)),
     }
 }

@@ -49,7 +49,7 @@
       "patterns": [
         {
           "name": "keyword.control.framyr",
-          "match": "\\b(if|else|while|return)\\b"
+          "match": "\\b(if|else|while|for|in|return)\\b"
         },
         {
           "name": "storage.type.framyr",
@@ -93,11 +93,11 @@
         },
         {
           "name": "keyword.operator.assignment.framyr",
-          "match": "="
+          "match": "[-+*/]?="
         },
         {
           "name": "keyword.operator.arithmetic.framyr",
-          "match": "[-+*/^]"
+          "match": "[-+*/^%]"
         }
       ]
     }

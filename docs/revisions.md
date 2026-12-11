@@ -135,6 +135,33 @@
 7. Removed "yet" from unsupported-feature error messages, e.g. `on_click is not supported on script.` and `Operator not supported.`
 8. `form` renders `<form>` and is the only element that accepts `on_submit`. `on_click` and `on_hover` work on every tagged component; `on_focus` and `on_blur` are limited to buttons and form controls, which are the elements a browser can focus.
 
+### Arrays and for (Phase 0, milestone 0a)
+1. Added array literals `[1, "a", true]` and `[]`. A newline inside `[ ]` is ignored, like inside `( )`. (#132)
+2. Added indexing `a[i]`, postfix like a call, so `a[0][1]` and `f()[0]` work. A non-array, a non-whole index, or an index out of range is a runtime error, not `null`.
+3. Added `for (name in array) { ... }`. Each item gets a fresh scope, so a closure made in the body keeps its own item. Works inside element bodies like `while`.
+    ```
+    div() {
+      for (name in ["Home", "About"]) {
+        par() { name }
+      }
+    }
+    ```
+4. `for` and `in` are keywords now, so they can't be variable names.
+5. `==` on arrays is identity, as in JavaScript: `[1] == [1]` is `false`.
+6. Arrays print as `[1, "a", [2]]`: strings inside keep their quotes.
+7. `length` counts array items; its error is now `length() expects a string or an array.` `type_of` returns `array`.
+8. Arrays can't be changed yet (no `a[i] = x`, no `push`).
+
+### Remainder and compound assignment (Phase 0)
+1. Added `%`, the remainder, at the same precedence as `*` and `/`. The sign follows the left side, as in JavaScript: `-7 % 3` is `-1`; `5 % 0` is `NaN`. Before, `%` was an unexpected character. (#132)
+2. Added `+=`, `-=`, `*=`, `/=` as assignment statements. The parser stores `x += e` as `x = x + e`, so the const check, the type checks, and the in-place string append all apply unchanged.
+    ```
+    let total = 0
+    total += 5
+    ```
+3. Like `=`, they are statements, not expressions: `let y = (x += 1)` and `a += b += 1` are syntax errors.
+4. `--parse` shows the stored form: `x += 1` prints as `(= x (+ x 1.0))`.
+
 ### fragment (Phase 0)
 1. Added `fragment() { ... }`: renders its children with no wrapper tag, so a function can return several siblings. (#132)
     ```

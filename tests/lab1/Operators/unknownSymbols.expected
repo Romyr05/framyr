@@ -1,1 +1,2 @@
+Token { token_type: Percent, lexeme: "%", line: 1 }
 Token { token_type: Eof, lexeme: "", line: 1 }

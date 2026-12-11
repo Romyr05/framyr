@@ -1,0 +1,5 @@
+# an array prints its items in order; strings inside keep their quotes
+print([1, 2.5, "x", true, null])   # expect: [1, 2.5, "x", true, null]
+print([])                          # expect: []
+print([[1, 2], [3]])               # expect: [[1, 2], [3]]
+print(["a, b", "q\"t"])            # expect: ["a, b", "q\"t"]

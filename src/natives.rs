@@ -56,12 +56,14 @@ impl Native {
             }
             // the same text print would show
             Native::ToString => Ok(Value::Str(stringify(arg))),
-            // counts characters, not bytes, so "é" has length 1
+            // counts characters, not bytes, so "é" has length 1; an array's
+            // length is its number of items
             Native::Length => match arg {
                 Value::Str(text) => Ok(Value::Number(text.chars().count() as f64)),
+                Value::Array(array) => Ok(Value::Number(array.items.len() as f64)),
                 _ => Err(RuntimeError::new(
                     line,
-                    RuntimeErrorKind::LengthExpectsString,
+                    RuntimeErrorKind::LengthExpectsStringOrArray,
                 )),
             },
             Native::TypeOf => Ok(Value::Str(type_name(arg).to_string())),
@@ -79,5 +81,6 @@ pub fn type_name(value: &Value) -> &'static str {
         Value::Component(_) => "component",
         Value::Script(_) => "script",
         Value::Function(_) | Value::Native(_) => "function",
+        Value::Array(_) => "array",
     }
 }
