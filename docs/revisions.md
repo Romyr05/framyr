@@ -174,3 +174,10 @@
     ```
 2. Written with `()` like every other element, and the body is required. It takes no attributes.
 3. `fragment` is a keyword now, so it can't be a variable name.
+
+### Named arguments with defaults (Phase 0)
+1. Parameters can have defaults: `function card(title, tint = "blue")`. A default is evaluated at each call that leaves the parameter out, and can use earlier parameters. (#132)
+2. After a parameter with a default, every later one needs one too.
+3. Calls can name arguments after the positional ones: `card("A", tint = "green")`, `card(tint = "x", title = "C")`.
+4. New errors: `Unknown argument 'z'.`, `Argument 'a' given twice.`, `Missing argument 'a'.`, `print() does not take named arguments.` (runtime); `Duplicate argument 'a'.`, `Positional arguments must come before named arguments.`, `Parameter 'b' needs a default value because an earlier one has one.` (syntax).
+5. A function with defaults reports a range: `Expected 1 to 2 arguments but got 3.` Without defaults the message is unchanged.

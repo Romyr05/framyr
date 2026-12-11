@@ -71,6 +71,14 @@ impl PartialEq for Function {
     }
 }
 
+// A named argument after evaluation: `name = value` in a call; line points
+// at the name for error messages.
+pub struct NamedValue {
+    pub name: String,
+    pub value: Value,
+    pub line: usize,
+}
+
 // Whether execution should keep going, stop the program (render), or leave
 // the current function with a value (return).
 #[derive(Debug, Clone, PartialEq)]
@@ -390,27 +398,47 @@ impl Environment {
     }
 
     // The one call path for user functions and natives (#89): callable check,
-    // arity check, depth check, then run. `args` were already evaluated, left
-    // to right, in the caller's scope. `line` is the call's '('.
+    // arity check, depth check, then run. `args` and `named` were already
+    // evaluated, left to right, in the caller's scope. `line` is the call's '('.
     pub(crate) fn call(
         &mut self,
         callee: Value,
         args: Vec<Value>,
+        named: Vec<NamedValue>,
         line: usize,
     ) -> Result<Value, RuntimeError> {
-        let arity = match &callee {
-            Value::Function(function) => function.def.params.len(),
-            Value::Native(native) => native.arity(),
+        // the fewest and most positional arguments the callee accepts
+        let (min, max) = match &callee {
+            Value::Function(function) => {
+                (function.def.required_params(), function.def.params.len())
+            }
+            Value::Native(native) => {
+                if let Some(first) = named.first() {
+                    return Err(RuntimeError::new(
+                        first.line,
+                        RuntimeErrorKind::NamedArgumentToNative(native.name()),
+                    ));
+                }
+                (native.arity(), native.arity())
+            }
             _ => return Err(RuntimeError::new(line, RuntimeErrorKind::NotCallable)),
         };
-        if args.len() != arity {
-            return Err(RuntimeError::new(
-                line,
+        // Too few is only known here when nothing is named; with named
+        // arguments, call_function reports the parameter that is missing.
+        if args.len() > max || (named.is_empty() && args.len() < min) {
+            let kind = if min == max {
                 RuntimeErrorKind::WrongArgumentCount {
-                    expected: arity,
+                    expected: max,
                     got: args.len(),
-                },
-            ));
+                }
+            } else {
+                RuntimeErrorKind::WrongArgumentRange {
+                    min,
+                    max,
+                    got: args.len(),
+                }
+            };
+            return Err(RuntimeError::new(line, kind));
         }
         if self.depth >= MAX_CALL_DEPTH {
             return Err(RuntimeError::new(line, RuntimeErrorKind::StackOverflow));
@@ -420,7 +448,7 @@ impl Environment {
         // making calls after a failed one
         self.depth += 1;
         let result = match callee {
-            Value::Function(function) => self.call_function(&function, args),
+            Value::Function(function) => self.call_function(&function, args, named, line),
             Value::Native(native) => native.call(args, line, self),
             _ => unreachable!("checked above"),
         };
@@ -431,19 +459,54 @@ impl Environment {
     // Run a user function. Its scope's parent is the function's closure, not
     // the caller's scope: this one line is the difference between lexical and
     // dynamic scope. Each call gets a fresh scope, so locals never carry over.
+    //
+    // Each parameter gets its positional argument, else its named argument,
+    // else its default. Parameters are bound left to right in the call's
+    // scope, so a default can use the parameters before it.
     fn call_function(
         &mut self,
         function: &Function,
         args: Vec<Value>,
+        named: Vec<NamedValue>,
+        line: usize,
     ) -> Result<Value, RuntimeError> {
-        let scope = Scope::child_of(&function.closure);
-        {
-            let mut bindings = scope.borrow_mut();
-            for (param, arg) in function.def.params.iter().zip(args) {
-                bindings.values.insert(param.clone(), Some(arg));
+        let params = &function.def.params;
+        // call() checked that there are no more positional arguments than params
+        let mut slots: Vec<Option<Value>> = args.into_iter().map(Some).collect();
+        slots.resize(params.len(), None);
+        for argument in named {
+            let Some(index) = params.iter().position(|param| param.name == argument.name) else {
+                return Err(RuntimeError::new(
+                    argument.line,
+                    RuntimeErrorKind::UnknownArgument(argument.name),
+                ));
+            };
+            if slots[index].is_some() {
+                return Err(RuntimeError::new(
+                    argument.line,
+                    RuntimeErrorKind::ArgumentGivenTwice(argument.name),
+                ));
             }
+            slots[index] = Some(argument.value);
         }
+        let scope = Scope::child_of(&function.closure);
         self.in_scope(scope, |env| {
+            for (param, slot) in params.iter().zip(slots) {
+                let value = match (slot, &param.default) {
+                    (Some(value), _) => value,
+                    (None, Some(default)) => env.evaluate(default)?,
+                    (None, None) => {
+                        return Err(RuntimeError::new(
+                            line,
+                            RuntimeErrorKind::MissingArgument(param.name.clone()),
+                        ));
+                    }
+                };
+                env.current
+                    .borrow_mut()
+                    .values
+                    .insert(param.name.clone(), Some(value));
+            }
             for stmt in &function.def.body {
                 match env.execute(stmt, false)? {
                     Flow::Continue => {}

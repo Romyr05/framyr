@@ -1,0 +1,3 @@
+function f(a = 1, b) {   # expect error: Parameter 'b' needs a default value because an earlier one has one.
+  return a
+}

@@ -27,12 +27,20 @@ pub fn print_expr(expr: &Expr<'_>) -> String {
         Expr::Variable { name, .. } => name.clone(),
         Expr::Element { element } => print_element(element),
         Expr::Function { def } => print_function(def),
-        // (call callee arg1 arg2)
+        // (call callee arg1 arg2 (= name value))
         Expr::Call {
-            callee, arguments, ..
+            callee,
+            arguments,
+            named,
+            ..
         } => {
             let mut parts = vec!["call".to_string(), print_expr(callee)];
             parts.extend(arguments.iter().map(print_expr));
+            parts.extend(
+                named.iter().map(|argument| {
+                    format!("(= {} {})", argument.name, print_expr(&argument.value))
+                }),
+            );
             format!("({})", parts.join(" "))
         }
         // [1, 2] -> (array 1.0 2.0)
@@ -52,13 +60,22 @@ pub fn print_expr(expr: &Expr<'_>) -> String {
     }
 }
 
-// (fun name (a b) (body ...)); a function expression has no name: (fun (a b) (body ...))
+// (fun name (a b) (body ...)); a function expression has no name: (fun (a b) (body ...)).
+// A parameter with a default prints as (= b <default>): (fun f (a (= b 1.0)) (body ...))
 fn print_function(def: &FunctionDef<'_>) -> String {
     let mut parts = vec!["fun".to_string()];
     if let Some(name) = &def.name {
         parts.push(name.clone());
     }
-    parts.push(format!("({})", def.params.join(" ")));
+    let params: Vec<String> = def
+        .params
+        .iter()
+        .map(|param| match &param.default {
+            Some(default) => format!("(= {} {})", param.name, print_expr(default)),
+            None => param.name.clone(),
+        })
+        .collect();
+    parts.push(format!("({})", params.join(" ")));
     parts.push(print_block("body", &def.body));
     format!("({})", parts.join(" "))
 }

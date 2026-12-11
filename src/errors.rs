@@ -95,6 +95,17 @@ pub enum RuntimeErrorKind {
         expected: usize,
         got: usize,
     },
+    // a function with defaults: how many positional arguments it accepts
+    WrongArgumentRange {
+        min: usize,
+        max: usize,
+        got: usize,
+    },
+    UnknownArgument(String),
+    ArgumentGivenTwice(String),
+    MissingArgument(String),
+    // the str is the native's name, e.g. "print"
+    NamedArgumentToNative(&'static str),
     StackOverflow,
     LengthExpectsStringOrArray,
     // ---- arrays
@@ -159,6 +170,15 @@ impl fmt::Display for RuntimeErrorKind {
             NotCallable => write!(f, "Can only call functions."),
             WrongArgumentCount { expected, got } => {
                 write!(f, "Expected {} arguments but got {}.", expected, got)
+            }
+            WrongArgumentRange { min, max, got } => {
+                write!(f, "Expected {} to {} arguments but got {}.", min, max, got)
+            }
+            UnknownArgument(name) => write!(f, "Unknown argument '{}'.", name),
+            ArgumentGivenTwice(name) => write!(f, "Argument '{}' given twice.", name),
+            MissingArgument(name) => write!(f, "Missing argument '{}'.", name),
+            NamedArgumentToNative(name) => {
+                write!(f, "{}() does not take named arguments.", name)
             }
             StackOverflow => write!(f, "Stack overflow."),
             LengthExpectsStringOrArray => write!(f, "length() expects a string or an array."),
