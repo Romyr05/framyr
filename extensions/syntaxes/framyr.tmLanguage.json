@@ -93,11 +93,11 @@
         },
         {
           "name": "keyword.operator.assignment.framyr",
-          "match": "="
+          "match": "[-+*/]?="
         },
         {
           "name": "keyword.operator.arithmetic.framyr",
-          "match": "[-+*/^]"
+          "match": "[-+*/^%]"
         }
       ]
     }

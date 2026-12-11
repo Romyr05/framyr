@@ -93,6 +93,7 @@ impl<'a> Tokenizer<'a> {
             '-' => Some(TokenType::Minus),
             '*' => Some(TokenType::Star),
             '/' => Some(TokenType::Slash),
+            '%' => Some(TokenType::Percent),
             '.' => Some(TokenType::Dot),
             '^' => Some(TokenType::Caret),
             _ => None,
@@ -240,6 +241,20 @@ impl<'a> Tokenizer<'a> {
                     tokens.push(Token::new(tt, text, self.line));
                 }
 
+                // '+=' '-=' '*=' '/=' compound assignment; a lone + - * / is
+                // left to the single-character arm below
+                '+' | '-' | '*' | '/' if self.remaining()[1..].starts_with('=') => {
+                    self.cursor += c.len_utf8() + '='.len_utf8();
+                    let tt = match c {
+                        '+' => TokenType::PlusEqual,
+                        '-' => TokenType::MinusEqual,
+                        '*' => TokenType::StarEqual,
+                        _ => TokenType::SlashEqual,
+                    };
+                    let text = &self.source[start..self.cursor];
+                    tokens.push(Token::new(tt, text, self.line));
+                }
+
                 // '<=' otherwise a single '<'
                 '<' => {
                     self.cursor += c.len_utf8();
@@ -279,7 +294,7 @@ impl<'a> Tokenizer<'a> {
                 }
 
                 _ => match Self::single_char_type(c) {
-                    // other single-character tokens: ( ) [ ] + - * /
+                    // other single-character tokens: ( ) [ ] + - * / %
                     Some(tt) => {
                         self.cursor += c.len_utf8();
                         let text = &self.source[start..self.cursor];
