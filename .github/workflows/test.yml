@@ -1,7 +1,9 @@
 # .github/workflows/test.yml
 # Flow ( Checkout -> install Rust, rustft and clippy -> cargo fmt and clippy -> build and test) 
 name: lab-tests
-on: [push]
+on:
+  push:
+  pull_request:
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -27,6 +29,12 @@ jobs:
 
       - name: Build
         run: ./build.sh
+
+      - name: Run examples
+        run: |
+          for example in examples/*.fmyr; do
+            ./run "$example" > /dev/null
+          done
 
       - name: Download test harness
         run: curl -sSL https://raw.githubusercontent.com/WhiteLicorice/cmsc-124-harness/v1.1/run_tests.py -o run_tests.py
