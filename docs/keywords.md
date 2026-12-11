@@ -1,5 +1,5 @@
 ### Components
-box, button, checkbox, column, div, dropdown, form, grid, icon, image, input, item, list, option, par, radio, row, script, slider, style, stylesheet, text
+box, button, checkbox, column, div, dropdown, form, fragment, grid, icon, image, input, item, list, option, par, radio, row, script, slider, style, stylesheet, text
 
 `stylesheet` is an alias for `style`; both collect CSS into `<head>`. `box` is a
 `div` with a default `border:1px solid;`. `input`, `checkbox`, `radio`, and
@@ -19,4 +19,4 @@ accepts them, and remain usable as ordinary variable names elsewhere.
 on_blur, on_change, on_click, on_focus, on_hover, on_submit
 
 ### Control
-const, else, function, if, let, return, while
+const, else, for, function, if, in, let, return, while

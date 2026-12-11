@@ -1,0 +1,3 @@
+for (x in 5) {   # expect runtime error: for can only loop over arrays.
+  print(x)
+}

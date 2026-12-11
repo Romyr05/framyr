@@ -212,6 +212,10 @@ fn append_element(
             out.head.push_str(&style_tag(&css));
             return Ok(());
         }
+        // A fragment has no tag of its own: its children go straight into
+        // the parent, so a function can return several siblings at once.
+        // It takes no attributes (the parser rejects them: it has no spec).
+        TokenType::Fragment => return append_children(element, out, true, env),
         _ => {}
     }
 

@@ -1,0 +1,2 @@
+let a = [1, 2]
+print(a[-1])   # expect runtime error: Index -1 is out of range for an array of length 2.

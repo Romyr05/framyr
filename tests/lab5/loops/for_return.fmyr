@@ -1,0 +1,10 @@
+function find(items, wanted) {
+  for (x in items) {
+    if (x == wanted) {
+      return "found ${x}"
+    }
+  }
+  return "missing"
+}
+print(find([1, 2, 3], 2))   # expect: found 2
+print(find([1], 9))         # expect: missing

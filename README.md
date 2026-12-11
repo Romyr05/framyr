@@ -54,6 +54,7 @@ code --install-extension extensions/framyr-0.1.0.vsix
 | `function` / `return`         | Declares a function, returns from it                      |
 | `if` / `else`                 | Conditional                                               |
 | `while`                       | Loop while a condition holds                              |
+| `for` / `in`                  | Loop over the items of an array                           |
 | `render`                      | Writes a component to an `.html` file                     |
 | `and` / `or` / `not`          | Boolean operators                                         |
 | `true` / `false`              | Boolean literals                                          |
@@ -85,6 +86,7 @@ code --install-extension extensions/framyr-0.1.0.vsix
 | `grid`                 | `<div>` with a default `display:grid;`                                       |
 | `row`                  | `<div>` with a default `display:flex;flex-direction:row;`                    |
 | `column`               | `<div>` with a default `display:flex;flex-direction:column;`                 |
+| `fragment`             | No tag: its children go straight into the parent, so a function can return several siblings. Takes no attributes |
 | `script`               | JavaScript, written in the body or linked with `src`, placed at the end of `<body>` |
 | `style` / `stylesheet` | CSS, written in the body or linked with `src`, placed in `<head>`; two names for the same element |
 
@@ -143,12 +145,12 @@ Boolean options require `true` or `false`; a wrong value is a runtime error (exi
 | `not`               | logical    | unary    | right         | 3            |                                      |
 | `== != < <= > >=`   | comparison | binary   | left          | 4            |                                      |
 | `+` `-`             | arithmetic | binary   | left          | 5            | `+` also concatenates two strings    |
-| `*` `/`             | arithmetic | binary   | left          | 6            |                                      |
+| `*` `/` `%`         | arithmetic | binary   | left          | 6            | `%` is the remainder                 |
 | `-` (unary)         | arithmetic | unary    | right         | 7            | numeric negation                     |
 | `^`                 | arithmetic | binary   | right         | 8 (tightest) | exponent                             |
 
 - `=` belongs to declarations, attributes, and assignment statements. It is not an expression operator.
-- There is no `%` operator; `%` is an unexpected character (exit 65).
+- `+=`, `-=`, `*=`, `/=` are assignment statements too: `x += e` means `x = x + e`. There is no `%=`.
 
 ### Literals
 
@@ -158,10 +160,12 @@ Boolean options require `true` or `false`; a wrong value is a runtime error (exi
 | String  | `"hello"`; escapes `\"` `\\` `\n` `\t` `\$`; `${name}` inserts a variable     | string   |
 | Boolean | `true`, `false`                                                              | bool     |
 | Null    | `null`                                                                       | null     |
+| Array   | `[1, "a", true]`, `[]`; items are any expressions                            | array    |
 
 - Strings may contain literal newlines.
 - Any escape other than the five above is a syntax error (exit 65).
 - Inside a `script`/`style` body, strings stay raw and have no `${ }` (see [script](#script)).
+- An array literal may span lines: a newline inside `[ ]` is ignored, as inside `( )`. A trailing comma is a syntax error.
 
 ### String interpolation
 
@@ -198,7 +202,7 @@ print("Score: ${score}")    # Score: 3
 - Whitespace significant: only newlines. Spaces and indentation are ignored
 - Statement terminator: newline, at top level and inside bodies. Inside a body, statements may also share a line (`div() { text() { "a" } text() { "b" } }`)
 - Block delimiters: braces `{ }` for element, `if`/`while`, and function bodies. A newline inside braces still ends a statement
-- Grouping delimiters: parentheses `( )`. A newline inside parentheses is ignored, so an expression or attribute list can span lines
+- Grouping delimiters: parentheses `( )` and array brackets `[ ]`. A newline inside either is ignored, so an expression, attribute list, or array can span lines
 - A line ending in a binary operator (or the `=` of an assignment) continues on the next line
 - Blank lines produce no `NEWLINE` token
 
@@ -221,6 +225,7 @@ program     -> ( statement ( NEWLINE | EOF ) )* EOF
 statement   -> element
              | ifStmt
              | whileStmt
+             | forStmt
              | letDecl
              | constDecl
              | funDecl
@@ -232,12 +237,13 @@ statement   -> element
 ifStmt      -> "if" "(" expression ")" block
                ( "else" ( ifStmt | block ) )?
 whileStmt   -> "while" "(" expression ")" block
+forStmt     -> "for" "(" IDENTIFIER "in" expression ")" block
 block       -> "{" ( blockStmt | NEWLINE )* "}"
-blockStmt   -> element | ifStmt | whileStmt | letDecl | constDecl | funDecl
-             | returnStmt | assignment | exprStmt
+blockStmt   -> element | ifStmt | whileStmt | forStmt | letDecl | constDecl
+             | funDecl | returnStmt | assignment | exprStmt
                                          # element: not in a function, script,
                                          # style, or stylesheet body, or an
-                                         # if/while inside one
+                                         # if/while/for inside one
 
 letDecl     -> "let" IDENTIFIER ( "=" expression )?
 constDecl   -> "const" IDENTIFIER "=" expression
@@ -250,7 +256,7 @@ param       -> IDENTIFIER ( "=" expression )?
 returnStmt  -> "return" expression?
 renderStmt  -> "render" "(" expression ( "," renderOption )* ")"
 renderOption -> ("title" | "lang") "=" expression
-assignment  -> IDENTIFIER "=" expression
+assignment  -> IDENTIFIER ( "=" | "+=" | "-=" | "*=" | "/=" ) expression
 exprStmt    -> expression
 
 element     -> ELEMENT "(" attributes? ")" ( "{" body "}" )?
@@ -262,7 +268,8 @@ element     -> ELEMENT "(" attributes? ")" ( "{" body "}" )?
                                          # (optional)
 ELEMENT     -> "button" | "box" | "text" | "image" | "div" | "par" | "input"
              | "checkbox" | "radio" | "slider" | "dropdown" | "option" | "icon"
-             | "list" | "item" | "grid" | "row" | "column" | "script" | "style"
+             | "list" | "item" | "fragment" | "grid" | "row" | "column" | "script"
+             | "style"
              | "stylesheet"
 attributes  -> attribute ( "," attribute )*
 attribute   -> ( ATTRIBUTE | IDENTIFIER ) "=" expression
@@ -271,8 +278,8 @@ ATTRIBUTE   -> "id" | "class" | "align" | "padding" | "margin"
                                          # IDENTIFIER options are accepted only
                                          # on a component that declares them
 body        -> ( child | NEWLINE )*
-child       -> element | ifStmt | whileStmt | letDecl | constDecl | funDecl
-             | assignment | exprStmt
+child       -> element | ifStmt | whileStmt | forStmt | letDecl | constDecl
+             | funDecl | assignment | exprStmt
 
 expression  -> logic_or
 logic_or    -> logic_and ( "or" logic_and )*
@@ -280,16 +287,16 @@ logic_and   -> logic_not ( "and" logic_not )*
 logic_not   -> "not" logic_not | comparison
 comparison  -> term ( ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) term )*
 term        -> factor ( ( "+" | "-" ) factor )*
-factor      -> unary ( ( "*" | "/" ) unary )*
+factor      -> unary ( ( "*" | "/" | "%" ) unary )*
 unary       -> "-" unary | exponent
 exponent    -> call ( "^" unary )?
-call        -> primary ( "(" arguments? ")" )*
+call        -> primary ( "(" arguments? ")" | "[" expression "]" )*
 arguments   -> expression ( "," expression )* ( "," named )*
              | named ( "," named )*
 named       -> IDENTIFIER "=" expression
 primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
              | IDENTIFIER | element | "function" function
-             | "(" expression ")"
+             | "(" expression ")" | "[" arguments? "]"
 ```
 
 ## Parse output format
@@ -301,19 +308,22 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 - Operators use prefix notation; parentheses print as `(group <expr>)`
 - Numbers include a fractional part: `2.0`
 - Declarations print as `(let name <expr>)`, `(let name)` when uninitialized, and `(const name <expr>)`
-- Assignments print as `(= name <expr>)`
+- Assignments print as `(= name <expr>)`. `x += e` prints as `(= x (+ x <e>))`, the same tree as `x = x + e`
 - Calls print as `(call <callee> <args>...)`, so `print(x)` is `(call print x)`. A named argument prints as `(= name <expr>)` after the positional ones
 - A function declaration prints as `(fun name (a b) (body ...))`, a function expression as `(fun (a b) (body ...))`. A parameter with a default prints as `(= b <default>)`
 - `return` prints as `(return <expr>)` or `(return)`
 - `render` prints as `(render <element> (title <expr>) (lang <expr>))`, with only the options present in the source
 - An interpolated string prints as `(interpolate <parts>...)`
+- An array literal prints as `(array <items>...)`, indexing as `(index <array> <index>)`, and a loop as `(for name <array> (body ...))`
 
 ## Parser quirks
 
-- `assignment` is chosen when a line starts with `IDENTIFIER "="`. Since `=` isn't an expression operator, `a = b = 3` and `let y = (x = 5)` are syntax errors (exit 65)
+- `assignment` is chosen when a line starts with `IDENTIFIER "="`. Since `=` isn't an expression operator, `a = b = 3` and `let y = (x = 5)` are syntax errors (exit 65). The same holds for `+=`, `-=`, `*=`, `/=`
 - A target that isn't a plain name, e.g. `(1 + 2) = 3`, is `Invalid assignment target.`, a syntax error (exit 65)
 - `else` must follow the closing `}` on the same line (`} else {`), because the newline after `}` ends the `if`
 - A call is a postfix operator, so `f(1)`, `make()()`, and `(g)(1)` all parse. A newline between the callee and `(` ends the statement instead
+- Indexing is postfix too, so `a[0][1]` and `f()[0]` parse. `a[0] = 1` is `Invalid assignment target.` (arrays can't be changed yet)
+- Element names are keywords, so they can't be loop variables either: `for (item in list)` is `Expected loop variable name after '('`
 - `^` is right-associative and binds tighter than unary `-`: `2^3^2` is `2^(3^2)` and `-2^2` is `-(2^2)`
 - Comparisons are left-associative, so `1 < 2 < 3` parses as `(1 < 2) < 3` and then fails at runtime: `Operands must be numbers.` (exit 70)
 - `print x` is a syntax error (a name followed by a stray value); `print()` parses and fails with a runtime arity error
@@ -338,6 +348,7 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 | script     | `Value::Script(String)`  | a script element's raw JavaScript body                   |
 | function   | `Value::Function(Rc<Function>)` | definition plus closure scope                     |
 | native     | `Value::Native(Native)`  | a built-in function such as `print`                      |
+| array      | `Value::Array(Rc<Array>)` | an ordered list of any values; can't be changed after it is made |
 
 - Typing: dynamic. A binding has no fixed type
 - Values are a Rust `enum` in `src/ast.rs`; see [Host implementation notes](#host-implementation-notes) for why
@@ -357,6 +368,7 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 | script    | the raw JavaScript in a script tag            | `<script>alert(1)</script>`      |
 | function  | its name, or a placeholder when anonymous     | `<fn f>`, `<fn>`                 |
 | native    | its name                                      | `<native fn print>`              |
+| array     | its items in brackets; strings inside keep their quotes and escapes | `[1, "a", [2]]`  |
 
 ### Truthiness
 
@@ -366,7 +378,7 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 | null                          | `null`  | never                                |
 | number                        | `0`, `-0` | every other number, including `NaN` |
 | string                        | `""`    | every non-empty string               |
-| component, script, function   | never   | always                               |
+| component, script, function, array | never | always (`[]` too)             |
 
 `not` returns the inverse truthiness as a bool.
 
@@ -374,10 +386,17 @@ primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
 
 Operands are evaluated left to right, and both are evaluated before the operator applies, except for `and` and `or`, which short-circuit. A wrong operand type is a runtime error (exit 70).
 
-#### Arithmetic: `+ - * / ^`, unary `-`
+#### Arithmetic: `+ - * / % ^`, unary `-`
 
 - Operands: numbers only (`+` also takes two strings, below)
 - Division by zero follows IEEE 754 and never errors: `1 / 0` is `inf`, `-1 / 0` is `-inf`, `0 / 0` is `NaN`
+- `a % b` is the remainder of `a / b`, with the sign of `a`, as in JavaScript: `7 % 3` is `1`, `-7 % 3` is `-1`, `7.5 % 2` is `1.5`, and `5 % 0` is `NaN`
+
+#### Compound assignment: `+= -= *= /=`
+
+- `x += e` is stored as `x = x + e` (likewise for the others), so it follows every assignment rule: `x` must already exist, a `const` can't be changed, and the types are checked by the operator
+- The whole right side is one operand: `x *= 1 + 2` is `x = x * (1 + 2)`
+- String `+=` uses the same in-place append as `x = x + e`
 
 #### Concatenation: `+`
 
@@ -394,12 +413,48 @@ Operands are evaluated left to right, and both are evaluated before the operator
 - Operands: any types, never an error
 - Values of different types are unequal
 - Functions are equal only to the same function value, so two counters from one factory are unequal
+- Arrays are equal only to the same array, as in JavaScript: `[1] == [1]` is `false`, while `let b = a` then `a == b` is `true`
 
 #### Logical: `and or not`
 
 - Operands: any types, tested with the truthiness rule
 - Returns a bool
 - Short-circuit: `and` skips its right side when the left is falsey, `or` when the left is truthy
+
+### Arrays
+
+```text
+let links = ["Home", "About"]
+div() {
+  for (name in links) {
+    par() { name }
+  }
+}
+print(links[0])        # Home
+print(length(links))   # 2
+```
+
+- `[a, b, c]` evaluates its items left to right into a new array. `[]` is empty
+- `a[i]`: `a` must be an array (`Can only index arrays.`) and `i` a whole number (`Array index must be a whole number.`) from `0` to `length(a) - 1` (`Index 2 is out of range for an array of length 2.`). All are runtime errors (exit 70); there is no `null` for a missing item
+- Arrays can't be changed after they are made: no `a[i] = x` and no `push` yet. Build a new array instead
+- An array used directly as page text is printed and escaped like any value, so `div() { cards }` shows `[<h1>A</h1>]` as text. Use `for` to put each component on the page
+
+### fragment
+
+```text
+function header(title) {
+  return fragment() {
+    text() { title }
+    par() { "subtitle" }
+  }
+}
+div() { header("Hi") }   # <div><h1>Hi</h1><p>subtitle</p></div>
+```
+
+- Renders its body with no wrapper tag, in place. Text is escaped and styles/scripts still go to `<head>` and the end of `<body>`, as in any element
+- Written `fragment() { ... }`, with `()` like every element, and the body is required. Any attribute is a syntax error, e.g. `id is not supported on fragment.`
+- Its body is a scope like any element body
+- `type_of` gives `component`
 
 ### Components as values
 
@@ -648,9 +703,10 @@ Global bindings last for the run or session. Body-local storage usually lasts fo
 - `if (condition) { ... } else { ... }`: parentheses and braces are required. Only the chosen branch runs. `else` is optional; `else if (...) { ... }` chains another condition
 - Conditions: tested with the truthiness rule
 - Dangling else binds to: the nearest `if`. With required braces this only arises through `else if`
-- `while (condition) { ... }`: tests before every iteration, so a falsey first test runs the body zero times. Assignment in the body updates the outer binding, which is how a loop ends. There is no `for` loop
+- `while (condition) { ... }`: tests before every iteration, so a falsey first test runs the body zero times. Assignment in the body updates the outer binding, which is how a loop ends
+- `for (name in array) { ... }`: runs the body once per item, in order. The array is evaluated once, before the first item; anything else is `for can only loop over arrays.` (exit 70). Each item gets a fresh scope holding `name`, so a closure made in the body keeps its own item, and `name` is gone after the loop
 - Bodies: each branch and iteration is a fresh scope, so a `let` inside a loop is new every time and gone after the loop
-- Elements in branches and loops: inside an element body, an element in an `if`/`while` adds its HTML at that position, once per iteration for `while`. At top level it prints its page like any top-level element
+- Elements in branches and loops: inside an element body, an element in an `if`/`while`/`for` adds its HTML at that position, once per iteration for a loop. At top level it prints its page like any top-level element
 - Bare expressions in a branch or loop body (such as `"text"`) are evaluated but add nothing to the HTML; wrap text in an element
 
   ```text
@@ -671,11 +727,11 @@ Global bindings last for the run or session. Body-local storage usually lasts fo
 - Named arguments: `card("A", tint = "green")` or `card(tint = "x", title = "C")`. Positional arguments come first (a syntax error otherwise); each parameter gets its positional argument, else its named one, else its default. `Unknown argument 'z'.`, `Argument 'a' given twice.`, and `Missing argument 'a'.` are runtime errors (exit 70); a name repeated in one call is a syntax error. Natives take no named arguments: `print() does not take named arguments.`
 - Parameter and argument names follow the identifier rule, so keywords such as `color` or `width` can't be used
 - Calling a non-function: `Can only call functions.` (exit 70)
-- `return expression` ends the call from any depth of `if`/`while`. A bare `return`, or no `return`, gives `null`
+- `return expression` ends the call from any depth of `if`/`while`/`for`. A bare `return`, or no `return`, gives `null`
 - Bare expressions inside a function body are evaluated but not echoed, even under `--eval`
 - Recursion and mutual recursion need no special case: a body looks names up when it runs
 - Call depth: more than 1000 nested calls is `Stack overflow.` (exit 70). The REPL keeps working afterwards
-- Nesting depth: more than 1000 levels of source nesting is a syntax error. A level is a parenthesis, a unary `-` or `not`, a `^`, a call, an attribute list, a `{ }` body, an `else if`, or one more operator in a chain (`1 + 1 + ...` with 1001 operators is too deep). Levels add up along the tree, so 600 parentheses under 600 `+` operators is 1200 levels. The count can run slightly above the tree's real depth, never below
+- Nesting depth: more than 1000 levels of source nesting is a syntax error. A level is a parenthesis, a unary `-` or `not`, a `^`, a call, an array literal, an index, an attribute list, a `{ }` body, an `else if`, or one more operator in a chain (`1 + 1 + ...` with 1001 operators is too deep). Levels add up along the tree, so 600 parentheses under 600 `+` operators is 1200 levels. The count can run slightly above the tree's real depth, never below
 - Function values print as `<fn name>`, also when used as page text
 
 ### Host implementation notes
@@ -686,6 +742,7 @@ Global bindings last for the run or session. Body-local storage usually lasts fo
 - **Parent-chain scopes.** Each `Scope` is an `Rc<RefCell<Scope>>` holding its bindings and a pointer to its parent, freed when nothing (running code, a child scope, or a function) points to it. A stack couldn't do this, because it frees scopes strictly in reverse order, which would break closures that outlive their call
 - **Breaking self-cycles.** A function stored in the scope it captured forms a reference cycle `Rc` alone never frees. When a block or call ends, the interpreter checks whether the only references left to its scope come from its own unreferenced functions; if so, it clears the scope. Longer cycles stay until the process exits (see Known limitations)
 - **Stack size.** The interpreter runs on a thread with a 256 MB stack, so the 1000-call and 1000-level limits are reached before the Rust stack runs out, in debug builds too
+- **Arrays.** An array is behind an `Rc`, so passing it around copies a pointer. Printing walks nested arrays with its own stack instead of recursing, so an array nested a million levels deep (built by a loop) prints instead of crashing
 - **Interpolation.** The parser stores an interpolated string as its parts, so `x = x + "${y}"` keeps the in-place append
 
 ## Native functions
@@ -696,8 +753,8 @@ Natives are written in Rust and bound one scope outside the global scope before 
 | -------------- | ----- | ------- | ------------------------------------------------------------------------------ |
 | `print(x)`     | 1     | `null`  | Writes `x` to stdout using the value printing rules                            |
 | `to_string(x)` | 1     | string  | The text `print` would show                                                    |
-| `length(s)`    | 1     | number  | Characters in a string; anything else is `length() expects a string.`          |
-| `type_of(x)`   | 1     | string  | `number`, `string`, `bool`, `null`, `component`, `script`, or `function`       |
+| `length(x)`    | 1     | number  | Characters in a string or items in an array; anything else is `length() expects a string or an array.` |
+| `type_of(x)`   | 1     | string  | `number`, `string`, `bool`, `null`, `component`, `script`, `function`, or `array` |
 
 ## Errors and diagnostics
 
@@ -708,7 +765,7 @@ Natives are written in Rust and bound one scope outside the global scope before 
 ```
 
 - Scanner, parser, and runtime diagnostics include a one-based source line
-- The REPL prints errors to stderr and returns to the prompt; its global bindings survive. A form may span lines while a `{`, `(`, string, or block comment is still open, with `..` as the continuation prompt. A blank continuation line abandons an unterminated form and reports its error, so a typo cannot trap the session
+- The REPL prints errors to stderr and returns to the prompt; its global bindings survive. A form may span lines while a `{`, `(`, `[`, string, or block comment is still open, with `..` as the continuation prompt. A blank continuation line abandons an unterminated form and reports its error, so a typo cannot trap the session
 
 | Failure                                                       | Exit code |
 | ------------------------------------------------------------- | --------- |
@@ -891,6 +948,7 @@ This writes `examples/interactive.html` with `<html lang="en">`, a `<title>`, an
 - **`src` only inlines on raw-text elements.** On `script`, `style`, and `stylesheet` it reads the file instead of emitting `src` (or `<link>`), so remote URLs aren't supported there. On `image` it is a plain HTML attribute.
 - **Some function cycles are never freed.** A function made in an inner block and assigned to an outer variable keeps its scope until the process exits. Harmless for a single page build, but a long REPL session can grow.
 - **One numeric type.** All numbers are `f64`, so whole numbers are floating point too.
+- **Arrays can't be changed.** No `a[i] = x`, `push`, or other methods yet; they come with deep reactivity (#132, #141).
 
 ## Changelog
 
@@ -909,4 +967,7 @@ This writes `examples/interactive.html` with `<html lang="en">`, a `<title>`, an
 | Robustness        | String escapes `\" \\ \n \t \$` (raw inside `script`/`style`), a 1000-level nesting limit, `${name}` string interpolation, elements inside `if`/`while`, `const` declarations. |
 | Styling           | `id` and `class` emit HTML attributes; `align`, `padding`, `margin`, `height`, `width`, `border`, and `color` emit CSS; numbers become pixels for lengths. Added `stylesheet()` as an alias for `style()`. |
 | Native components | Added `input`, `checkbox`, `radio`, `slider`, `dropdown`, `option`, `icon`, `list`, `item`, `grid`, `row`, and `column`. `box` is now a `div` with a default border; `image` renders `<img>` with `src` and `alt`. Component options are contextual names rather than reserved keywords. |
+| Arrays            | Array literals `[1, 2]`, indexing `a[i]`, `for (x in items) { }` loops (also inside element bodies), `length` and `type_of` for arrays. Arrays can't be changed yet. |
+| Operators         | `%` remainder (same precedence as `*` and `/`) and compound assignment statements `+=`, `-=`, `*=`, `/=`. |
+| Fragment          | `fragment() { ... }` renders its children with no wrapper tag, so a function can return several sibling elements. |
 | Named arguments   | Parameter defaults `function f(a, b = 1)` and named arguments `f(1, b = 2)`, with errors for unknown, repeated, and missing arguments. |

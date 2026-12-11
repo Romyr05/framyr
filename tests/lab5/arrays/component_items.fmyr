@@ -1,0 +1,3 @@
+# an array can hold components; indexing one gives the component back
+let cards = [text() { "A" }, text() { "B" }]
+div() { cards[1] }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><h1>B</h1></div></body></html>

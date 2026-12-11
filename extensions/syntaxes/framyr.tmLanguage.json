@@ -49,7 +49,7 @@
       "patterns": [
         {
           "name": "keyword.control.framyr",
-          "match": "\\b(if|else|while|return)\\b"
+          "match": "\\b(if|else|while|for|in|return)\\b"
         },
         {
           "name": "storage.type.framyr",
@@ -71,7 +71,7 @@
     },
     "elements": {
       "name": "entity.name.tag.framyr",
-      "match": "\\b(div|text|par|button|box|image|form|input|checkbox|radio|slider|dropdown|option|icon|list|item|grid|row|column|script|style|stylesheet)\\b"
+      "match": "\\b(div|text|par|button|box|image|form|input|checkbox|radio|slider|dropdown|option|icon|list|item|fragment|grid|row|column|script|style|stylesheet)\\b"
     },
     "attributes": {
       "name": "entity.other.attribute-name.framyr",
@@ -93,11 +93,11 @@
         },
         {
           "name": "keyword.operator.assignment.framyr",
-          "match": "="
+          "match": "[-+*/]?="
         },
         {
           "name": "keyword.operator.arithmetic.framyr",
-          "match": "[-+*/^]"
+          "match": "[-+*/^%]"
         }
       ]
     }

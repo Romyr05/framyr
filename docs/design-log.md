@@ -40,6 +40,101 @@ proposed until d3nzus agrees.
 
 ---
 
+## 2026-12-11: `fragment` (Phase 0)
+
+**Decided by:** Romyr asked for the recommended options to be built (branch
+`feat/fragment`); not yet reviewed item by item. **Team status:** proposed
+until d3nzus agrees.
+
+| Question | Decision | Why |
+|---|---|---|
+| Syntax | `fragment() { ... }`, not `fragment { ... }` as written in #132 | Every element is written with `()` today. Whether `()` becomes optional for all elements is #117, still open; if it does, `fragment { }` follows for free |
+| Attributes | None (`id`, `class`, styles, events are syntax errors) | Attributes need a tag to land on, and a fragment has none |
+| Output | Children inserted in place, text escaped, CSS to `<head>`, JS to the end of `<body>` | Same rules as every element body; the generator's existing tag-less path already does this |
+| Body | Required; it is a scope | Same as `div` |
+
+### Rejected, and why
+
+| Option | Why not |
+|---|---|
+| `fragment { ... }` with no parentheses | Would be the only element without `()`; the general question is #117 |
+| Returning an array of components instead | Arrays as children print as text today (#143); a fragment works without arrays |
+
+### Still open
+
+- [ ] d3nzus agrees on the choices above
+- [ ] Optional `()` for all elements (#117)
+
+---
+
+## 2026-12-11: `%` and compound assignment (Phase 0)
+
+**Decided by:** Romyr asked for the recommended options to be built (branch
+`feat/remainder-compound-assign`); not yet reviewed item by item. **Team
+status:** proposed until d3nzus agrees.
+
+| Question | Decision | Why |
+|---|---|---|
+| `%` meaning | Remainder with the sign of the left side; `x % 0` is `NaN` | Same as JavaScript (`f64 %` in Rust gives the same result), so compiled islands agree |
+| `%` precedence | Same level as `*` and `/`, left-associative | Same as JavaScript and most languages |
+| Compound forms | `+=`, `-=`, `*=`, `/=` (the list in #132); no `%=` | Only what the issue asks for |
+| How `x += e` works | The parser stores it as `x = x + e` | Const check, undefined-name error, type errors, and the fast string append are reused with no new runtime code |
+| Statement or expression | Statement, like `=` | Assignment is already a statement by decision (Lab 4) |
+
+### Rejected, and why
+
+| Option | Why not |
+|---|---|
+| A separate `CompoundAssign` statement node | Would repeat the const check and the append fast path |
+| `%` as floored modulo (Python: `-7 % 3` is `2`) | Would disagree with the compiled JS |
+
+### Still open
+
+- [ ] d3nzus agrees on the choices above
+- [ ] `%=`, and `a[i] += 1` once arrays can be changed
+
+---
+
+## 2026-12-11: Arrays and `for` (Phase 0, milestone 0a)
+
+**Decided by:** Romyr asked for the recommended options below to be built
+(branch `feat/arrays-for`); not yet reviewed item by item. **Team status:**
+proposed until d3nzus agrees.
+
+**Scope:** milestone 0a from #141 only: array literals, indexing, `for`. The
+other #132 tasks (objects, `%`, compound assignment, modules, stdlib,
+`fragment`, named arguments) are later pull requests.
+
+| Question | Decision | Why |
+|---|---|---|
+| Literal syntax | `[a, b]`, `[]`; newlines inside `[ ]` ignored; no trailing comma | Same newline rule as `( )`; same list rule as call arguments |
+| Indexing | `a[i]`, a postfix operator next to calls | `a[0][1]` and `f()[0]` work with no extra rule |
+| Bad index | Runtime error (non-array, non-whole, out of range) | A typo stops the build instead of printing nothing. The JS back end will need a helper that checks the same way |
+| Loop syntax | `for (x in items) { }`; `for` and `in` are keywords | Matches the required parentheses of `if`/`while` |
+| Loop scope | Fresh scope per item holding `x`; the body is a block inside it | A closure made in the body keeps its own item, like JS `for (let x of ...)` |
+| Equality | Identity: `[1] == [1]` is `false` | Same answer as the compiled JS, so the conformance suite (#140) can agree; same rule as functions |
+| Shared or copied | Shared through `Rc`; no way to change an array yet | #141 section 3 already needs shared containers ("pass the container"), so 0a does not decide anything new. Mutation comes with deep reactivity (1b) |
+| Printing | `[1, "a", [2]]`, strings quoted and escaped | `["a, b"]` and `["a", "b"]` must print differently |
+
+### Rejected, and why
+
+| Option | Why not |
+|---|---|
+| `null` for a missing index (JS behavior) | Hides typos in a build-time language; checked access is easy to emit in JS too |
+| Structural `==` for arrays | Would disagree with the compiled JS |
+| `a[i] = x` and `push` in 0a | Not needed for static pages; they are the mutation paths deep reactivity must hook, so they are designed with 1b |
+| `each` as a second loop keyword (#132 says "`for` / `each`") | One loop keyword is enough; read "for/each" as one task |
+
+### Still open
+
+- [ ] d3nzus agrees on the choices above
+- [ ] Array mutation syntax and semantics (`a[i] = x`, `push`) with deep reactivity (1b)
+- [ ] An array of components used directly as a child prints as escaped text; render each item instead (like React)?
+- [ ] Element names such as `item` and `text` are keywords, so they can't be loop variables
+
+
+---
+
 ## 2026-12-11: Hybrid live-state plan and WASM compute
 
 **Decided by:** Romyr. **Team status:** proposed on top of d3nzus's roadmap

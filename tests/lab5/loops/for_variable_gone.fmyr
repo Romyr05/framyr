@@ -1,0 +1,5 @@
+# the loop variable only exists inside the loop
+for (x in [1]) {
+  print(x)   # expect: 1
+}
+print(x)     # expect runtime error: Undefined variable 'x'.
