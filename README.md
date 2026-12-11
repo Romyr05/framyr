@@ -63,6 +63,8 @@ code --install-extension extensions/framyr-0.1.0.vsix
 
 `print`, `to_string`, `length`, and `type_of` are native functions, not keywords (see [Native functions](#native-functions)).
 
+`for`, `in`, and `fragment` became keywords in Phase 0. Code that used them as variable or function names must rename them.
+
 #### Elements
 
 | Element                | Renders as                                                                   |

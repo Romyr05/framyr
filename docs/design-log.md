@@ -13,8 +13,7 @@ not built.
 ## 2026-12-11: Named arguments with defaults (Phase 0)
 
 **Decided by:** Romyr asked for the recommended options to be built (branch
-`feat/named-arguments`); not yet reviewed item by item. **Team status:**
-proposed until d3nzus agrees.
+`feat/named-arguments`); not yet reviewed item by item. **Team status:** agreed; d3nzus approved on 2026-12-11.
 
 | Question | Decision | Why |
 |---|---|---|
@@ -34,7 +33,7 @@ proposed until d3nzus agrees.
 
 ### Still open
 
-- [ ] d3nzus agrees on the choices above
+- [x] d3nzus agrees on the choices above
 - [ ] Attribute keywords (`color`, `width`, `id`, ...) can't be parameter names, so a component function can't offer `color = ...` the way elements do. Allow them as contextual names?
 - [ ] How named arguments compile into JS handlers later (an options object, or positional after resolving)
 
@@ -43,8 +42,7 @@ proposed until d3nzus agrees.
 ## 2026-12-11: `fragment` (Phase 0)
 
 **Decided by:** Romyr asked for the recommended options to be built (branch
-`feat/fragment`); not yet reviewed item by item. **Team status:** proposed
-until d3nzus agrees.
+`feat/fragment`); not yet reviewed item by item. **Team status:** agreed; d3nzus approved on 2026-12-11.
 
 | Question | Decision | Why |
 |---|---|---|
@@ -62,7 +60,7 @@ until d3nzus agrees.
 
 ### Still open
 
-- [ ] d3nzus agrees on the choices above
+- [x] d3nzus agrees on the choices above
 - [ ] Optional `()` for all elements (#117)
 
 ---
@@ -70,8 +68,7 @@ until d3nzus agrees.
 ## 2026-12-11: `%` and compound assignment (Phase 0)
 
 **Decided by:** Romyr asked for the recommended options to be built (branch
-`feat/remainder-compound-assign`); not yet reviewed item by item. **Team
-status:** proposed until d3nzus agrees.
+`feat/remainder-compound-assign`); not yet reviewed item by item. **Team status:** agreed; d3nzus approved on 2026-12-11.
 
 | Question | Decision | Why |
 |---|---|---|
@@ -90,7 +87,7 @@ status:** proposed until d3nzus agrees.
 
 ### Still open
 
-- [ ] d3nzus agrees on the choices above
+- [x] d3nzus agrees on the choices above
 - [ ] `%=`, and `a[i] += 1` once arrays can be changed
 
 ---
@@ -98,8 +95,7 @@ status:** proposed until d3nzus agrees.
 ## 2026-12-11: Arrays and `for` (Phase 0, milestone 0a)
 
 **Decided by:** Romyr asked for the recommended options below to be built
-(branch `feat/arrays-for`); not yet reviewed item by item. **Team status:**
-proposed until d3nzus agrees.
+(branch `feat/arrays-for`); not yet reviewed item by item. **Team status:** agreed; d3nzus approved on 2026-12-11.
 
 **Scope:** milestone 0a from #141 only: array literals, indexing, `for`. The
 other #132 tasks (objects, `%`, compound assignment, modules, stdlib,
@@ -127,7 +123,7 @@ other #132 tasks (objects, `%`, compound assignment, modules, stdlib,
 
 ### Still open
 
-- [ ] d3nzus agrees on the choices above
+- [x] d3nzus agrees on the choices above
 - [ ] Array mutation syntax and semantics (`a[i] = x`, `push`) with deep reactivity (1b)
 - [ ] An array of components used directly as a child prints as escaped text; render each item instead (like React)?
 - [ ] Element names such as `item` and `text` are keywords, so they can't be loop variables
