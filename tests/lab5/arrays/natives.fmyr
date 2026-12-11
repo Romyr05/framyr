@@ -1,0 +1,4 @@
+print(length([1, 2, 3]))   # expect: 3
+print(length([]))          # expect: 0
+print(type_of([1]))        # expect: array
+print(to_string([1, "a"])) # expect: [1, "a"]

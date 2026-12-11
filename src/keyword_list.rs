@@ -14,6 +14,8 @@ pub fn keywords_lookup(word: &str) -> TokenType {
         "if" => TokenType::If,
         "else" => TokenType::Else,
         "while" => TokenType::While,
+        "for" => TokenType::For,
+        "in" => TokenType::In,
         "button" => TokenType::Button,
         "box" => TokenType::Box,
         "text" => TokenType::Text,

@@ -1,0 +1,6 @@
+# == is identity, as in JavaScript: the same array, not the same items
+let a = [1]
+let b = a
+print(a == b)       # expect: true
+print([1] == [1])   # expect: false
+print(a != [1])     # expect: true

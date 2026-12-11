@@ -1,0 +1,7 @@
+let a = [10, 20, [30, 40]]
+print(a[0])        # expect: 10
+print(a[2][1])     # expect: 40
+let i = 1
+print(a[i + 0])    # expect: 20
+function pick() { return ["x", "y"] }
+print(pick()[1])   # expect: y

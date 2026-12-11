@@ -1,0 +1,5 @@
+# the body is a block inside the loop variable's scope, so it may shadow it
+for (x in [1]) {
+  let x = 2
+  print(x)   # expect: 2
+}

@@ -1,1 +1,1 @@
-length(5)    # expect runtime error: length() expects a string.
+length(5)    # expect runtime error: length() expects a string or an array.
