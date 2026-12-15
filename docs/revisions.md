@@ -159,6 +159,7 @@
 4. A non-object or a missing field is a runtime error, not `null`.
 5. `==` on objects is identity, like arrays. Objects print as `{text: "milk", done: false}`; `type_of` gives `object`.
 6. Objects can't be changed yet (no `o.a = x`).
+7. A statement inside a `{ }` body can't start with an object: `An object can't be a statement in a body.`
 
 ### Remainder and compound assignment (Phase 0)
 1. Added `%`, the remainder, at the same precedence as `*` and `/`. The sign follows the left side, as in JavaScript: `-7 % 3` is `-1`; `5 % 0` is `NaN`. Before, `%` was an unexpected character. (#132)

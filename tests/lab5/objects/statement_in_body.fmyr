@@ -1,0 +1,2 @@
+function f() { return "F" }
+div() { f()  { a: 1 } }   # expect error: An object can't be a statement in a body.

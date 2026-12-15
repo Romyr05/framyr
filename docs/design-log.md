@@ -24,6 +24,7 @@ not built.
 | Missing field | Runtime error, not `null` | Same reasoning as a bad array index |
 | Equality, sharing, mutation | Identity `==`, shared through `Rc`, no `o.a = x` yet | Same as arrays (see the 0a entry); mutation is designed with deep reactivity |
 | Printing | `{text: "milk", done: false}`, names bare, in source order | Close to how JavaScript shows objects |
+| Object as a statement | Syntax error inside any `{ }` body; still allowed at top level, where the REPL prints it | A `{` there is almost always a misplaced body. Decided by Romyr after d3nzus's review of #147 |
 
 Stacked on #143 because printing shares the explicit stack that prints
 nested arrays (arrays inside objects and the other way round).

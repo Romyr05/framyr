@@ -1006,6 +1006,12 @@ impl<'a> Parser<'a> {
             self.return_statement()
         } else if self.is_at_assignment() {
             self.assignment_statement() // for those identifier followed by =
+        } else if self.is_type(TokenType::LeftBrace) {
+            // almost always a body whose '{' is in the wrong place (#147)
+            Err(ParseError {
+                token: *self.peek(),
+                message: "An object can't be a statement in a body.".to_string(),
+            })
         } else {
             self.expression_statement() // next to identifier is an not = 
         }

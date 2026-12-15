@@ -460,6 +460,7 @@ for (t in todos) {
 - `{ name: value, ... }` evaluates its values left to right into a new object. `{}` is empty. Newlines may separate fields
 - Field names are words, including keywords (`{ text: "hi" }`, `o.text`). A repeated name is `Duplicate field 'a'.` and a number is `Expected field name in object`, both syntax errors
 - `o.name`: `o` must be an object (`Can only read fields of objects.`) and have the field (`Object has no field 'name'.`). Both are runtime errors (exit 70); there is no `null` for a missing field
+- A statement inside any `{ }` body can't start with an object: `div() { { a: 1 } }` is `An object can't be a statement in a body.` (syntax error). Use objects as values: `let o = { a: 1 }`, `card({ a: 1 })`
 - Objects can't be changed after they are made: `o.a = 1` is `Invalid assignment target.`
 - `for` loops over arrays only; looping over an object is `for can only loop over arrays.`
 - `${ }` in a string takes only a variable name, so write `print(t.text)` or bind it first, not `"${t.text}"`
