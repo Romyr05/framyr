@@ -3,6 +3,7 @@
 name: lab-tests
 on:
   push:
+    branches: [main]
   pull_request:
 jobs:
   test:
