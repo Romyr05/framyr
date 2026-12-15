@@ -1,0 +1,8 @@
+# like =, it updates the nearest existing binding
+let total = 0
+let i = 0
+while (i < 3) {
+  total += i
+  i += 1
+}
+print(total)   # expect: 3

@@ -1,0 +1,13 @@
+# a default runs at each call that leaves the parameter out, and only then
+let count = 0
+function tick() {
+  count = count + 1
+  return count
+}
+function f(a = tick()) {
+  return a
+}
+f()
+f()
+f(9)
+print(count)   # expect: 2

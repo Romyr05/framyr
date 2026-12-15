@@ -1,0 +1,5 @@
+function f(a = missing) {
+  return a
+}
+print(f(5))   # expect: 5
+print(f())    # expect runtime error: [line 1] Runtime error: Undefined variable 'missing'.

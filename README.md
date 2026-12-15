@@ -86,6 +86,7 @@ code --install-extension extensions/framyr-0.1.0.vsix
 | `grid`                 | `<div>` with a default `display:grid;`                                       |
 | `row`                  | `<div>` with a default `display:flex;flex-direction:row;`                    |
 | `column`               | `<div>` with a default `display:flex;flex-direction:column;`                 |
+| `fragment`             | No tag: its children go straight into the parent, so a function can return several siblings. Takes no attributes |
 | `script`               | JavaScript, written in the body or linked with `src`, placed at the end of `<body>` |
 | `style` / `stylesheet` | CSS, written in the body or linked with `src`, placed in `<head>`; two names for the same element |
 
@@ -144,12 +145,12 @@ Boolean options require `true` or `false`; a wrong value is a runtime error (exi
 | `not`               | logical    | unary    | right         | 3            |                                      |
 | `== != < <= > >=`   | comparison | binary   | left          | 4            |                                      |
 | `+` `-`             | arithmetic | binary   | left          | 5            | `+` also concatenates two strings    |
-| `*` `/`             | arithmetic | binary   | left          | 6            |                                      |
+| `*` `/` `%`         | arithmetic | binary   | left          | 6            | `%` is the remainder                 |
 | `-` (unary)         | arithmetic | unary    | right         | 7            | numeric negation                     |
 | `^`                 | arithmetic | binary   | right         | 8 (tightest) | exponent                             |
 
 - `=` belongs to declarations, attributes, and assignment statements. It is not an expression operator.
-- There is no `%` operator; `%` is an unexpected character (exit 65).
+- `+=`, `-=`, `*=`, `/=` are assignment statements too: `x += e` means `x = x + e`. There is no `%=`.
 
 ### Literals
 
@@ -249,11 +250,14 @@ letDecl     -> "let" IDENTIFIER ( "=" expression )?
 constDecl   -> "const" IDENTIFIER "=" expression
 funDecl     -> "function" IDENTIFIER function
 function    -> "(" params? ")" block
-params      -> IDENTIFIER ( "," IDENTIFIER )*
+params      -> param ( "," param )*
+param       -> IDENTIFIER ( "=" expression )?
+                                         # after a param with a default,
+                                         # every later param needs one
 returnStmt  -> "return" expression?
 renderStmt  -> "render" "(" expression ( "," renderOption )* ")"
 renderOption -> ("title" | "lang") "=" expression
-assignment  -> IDENTIFIER "=" expression
+assignment  -> IDENTIFIER ( "=" | "+=" | "-=" | "*=" | "/=" ) expression
 exprStmt    -> expression
 
 element     -> ELEMENT "(" attributes? ")" ( "{" body "}" )?
@@ -265,7 +269,8 @@ element     -> ELEMENT "(" attributes? ")" ( "{" body "}" )?
                                          # (optional)
 ELEMENT     -> "button" | "box" | "text" | "image" | "div" | "par" | "input"
              | "checkbox" | "radio" | "slider" | "dropdown" | "option" | "icon"
-             | "list" | "item" | "grid" | "row" | "column" | "script" | "style"
+             | "list" | "item" | "fragment" | "grid" | "row" | "column" | "script"
+             | "style"
              | "stylesheet"
 attributes  -> attribute ( "," attribute )*
 attribute   -> ( ATTRIBUTE | IDENTIFIER ) "=" expression
@@ -283,11 +288,13 @@ logic_and   -> logic_not ( "and" logic_not )*
 logic_not   -> "not" logic_not | comparison
 comparison  -> term ( ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) term )*
 term        -> factor ( ( "+" | "-" ) factor )*
-factor      -> unary ( ( "*" | "/" ) unary )*
+factor      -> unary ( ( "*" | "/" | "%" ) unary )*
 unary       -> "-" unary | exponent
 exponent    -> call ( "^" unary )?
 call        -> primary ( "(" arguments? ")" | "[" expression "]" | "." WORD )*
-arguments   -> expression ( "," expression )*
+arguments   -> expression ( "," expression )* ( "," named )*
+             | named ( "," named )*
+named       -> IDENTIFIER "=" expression
 primary     -> NUMBER | FLOAT | STRING | "true" | "false" | "null"
              | IDENTIFIER | element | "function" function
              | "(" expression ")" | "[" arguments? "]"
@@ -304,9 +311,9 @@ WORD        -> IDENTIFIER or any keyword  # field names
 - Operators use prefix notation; parentheses print as `(group <expr>)`
 - Numbers include a fractional part: `2.0`
 - Declarations print as `(let name <expr>)`, `(let name)` when uninitialized, and `(const name <expr>)`
-- Assignments print as `(= name <expr>)`
-- Calls print as `(call <callee> <args>...)`, so `print(x)` is `(call print x)`
-- A function declaration prints as `(fun name (a b) (body ...))`, a function expression as `(fun (a b) (body ...))`
+- Assignments print as `(= name <expr>)`. `x += e` prints as `(= x (+ x <e>))`, the same tree as `x = x + e`
+- Calls print as `(call <callee> <args>...)`, so `print(x)` is `(call print x)`. A named argument prints as `(= name <expr>)` after the positional ones
+- A function declaration prints as `(fun name (a b) (body ...))`, a function expression as `(fun (a b) (body ...))`. A parameter with a default prints as `(= b <default>)`
 - `return` prints as `(return <expr>)` or `(return)`
 - `render` prints as `(render <element> (title <expr>) (lang <expr>))`, with only the options present in the source
 - An interpolated string prints as `(interpolate <parts>...)`
@@ -315,7 +322,7 @@ WORD        -> IDENTIFIER or any keyword  # field names
 
 ## Parser quirks
 
-- `assignment` is chosen when a line starts with `IDENTIFIER "="`. Since `=` isn't an expression operator, `a = b = 3` and `let y = (x = 5)` are syntax errors (exit 65)
+- `assignment` is chosen when a line starts with `IDENTIFIER "="`. Since `=` isn't an expression operator, `a = b = 3` and `let y = (x = 5)` are syntax errors (exit 65). The same holds for `+=`, `-=`, `*=`, `/=`
 - A target that isn't a plain name, e.g. `(1 + 2) = 3`, is `Invalid assignment target.`, a syntax error (exit 65)
 - `else` must follow the closing `}` on the same line (`} else {`), because the newline after `}` ends the `if`
 - A call is a postfix operator, so `f(1)`, `make()()`, and `(g)(1)` all parse. A newline between the callee and `(` ends the statement instead
@@ -385,10 +392,17 @@ WORD        -> IDENTIFIER or any keyword  # field names
 
 Operands are evaluated left to right, and both are evaluated before the operator applies, except for `and` and `or`, which short-circuit. A wrong operand type is a runtime error (exit 70).
 
-#### Arithmetic: `+ - * / ^`, unary `-`
+#### Arithmetic: `+ - * / % ^`, unary `-`
 
 - Operands: numbers only (`+` also takes two strings, below)
 - Division by zero follows IEEE 754 and never errors: `1 / 0` is `inf`, `-1 / 0` is `-inf`, `0 / 0` is `NaN`
+- `a % b` is the remainder of `a / b`, with the sign of `a`, as in JavaScript: `7 % 3` is `1`, `-7 % 3` is `-1`, `7.5 % 2` is `1.5`, and `5 % 0` is `NaN`
+
+#### Compound assignment: `+= -= *= /=`
+
+- `x += e` is stored as `x = x + e` (likewise for the others), so it follows every assignment rule: `x` must already exist, a `const` can't be changed, and the types are checked by the operator
+- The whole right side is one operand: `x *= 1 + 2` is `x = x * (1 + 2)`
+- String `+=` uses the same in-place append as `x = x + e`
 
 #### Concatenation: `+`
 
@@ -449,6 +463,23 @@ for (t in todos) {
 - Objects can't be changed after they are made: `o.a = 1` is `Invalid assignment target.`
 - `for` loops over arrays only; looping over an object is `for can only loop over arrays.`
 - `${ }` in a string takes only a variable name, so write `print(t.text)` or bind it first, not `"${t.text}"`
+
+### fragment
+
+```text
+function header(title) {
+  return fragment() {
+    text() { title }
+    par() { "subtitle" }
+  }
+}
+div() { header("Hi") }   # <div><h1>Hi</h1><p>subtitle</p></div>
+```
+
+- Renders its body with no wrapper tag, in place. Text is escaped and styles/scripts still go to `<head>` and the end of `<body>`, as in any element
+- Written `fragment() { ... }`, with `()` like every element, and the body is required. Any attribute is a syntax error, e.g. `id is not supported on fragment.`
+- Its body is a scope like any element body
+- `type_of` gives `component`
 
 ### Components as values
 
@@ -716,7 +747,10 @@ Global bindings last for the run or session. Body-local storage usually lasts fo
 - Declaration: `function name(a, b) { ... }` binds `name` in the current scope, like `let`. Declaring it twice in one scope is `Variable 'name' already declared.`; duplicate parameter names are a syntax error
 - Expression: `function(a, b) { ... }` is a value, e.g. `let f = function(x) { return x * 2 }`
 - Calls: `f(args)`. The callee, then the arguments left to right, are evaluated in the caller's scope. Each call gets a fresh scope holding the parameters, linked to the function's closure
-- Arity: the argument count must equal the parameter count, for user functions and natives alike: `Expected 2 arguments but got 1.` (exit 70)
+- Arity: the argument count must equal the parameter count, for user functions and natives alike: `Expected 2 arguments but got 1.` (exit 70). With defaults, the message gives the range: `Expected 1 to 2 arguments but got 3.`
+- Defaults: `function card(title, tint = "blue") { ... }`. A call may leave out parameters that have a default. The default is evaluated at each call that needs it, in the call's scope, so it can use earlier parameters (`b = a * 2`). Once a parameter has a default, every later one needs one too (a syntax error otherwise)
+- Named arguments: `card("A", tint = "green")` or `card(tint = "x", title = "C")`. Positional arguments come first (a syntax error otherwise); each parameter gets its positional argument, else its named one, else its default. `Unknown argument 'z'.`, `Argument 'a' given twice.`, and `Missing argument 'a'.` are runtime errors (exit 70); a name repeated in one call is a syntax error. Natives take no named arguments: `print() does not take named arguments.`
+- Parameter and argument names follow the identifier rule, so keywords such as `color` or `width` can't be used
 - Calling a non-function: `Can only call functions.` (exit 70)
 - `return expression` ends the call from any depth of `if`/`while`/`for`. A bare `return`, or no `return`, gives `null`
 - Bare expressions inside a function body are evaluated but not echoed, even under `--eval`
@@ -960,3 +994,6 @@ This writes `examples/interactive.html` with `<html lang="en">`, a `<title>`, an
 | Native components | Added `input`, `checkbox`, `radio`, `slider`, `dropdown`, `option`, `icon`, `list`, `item`, `grid`, `row`, and `column`. `box` is now a `div` with a default border; `image` renders `<img>` with `src` and `alt`. Component options are contextual names rather than reserved keywords. |
 | Arrays            | Array literals `[1, 2]`, indexing `a[i]`, `for (x in items) { }` loops (also inside element bodies), `length` and `type_of` for arrays. Arrays can't be changed yet. |
 | Objects           | Object literals `{ text: "milk" }`, field access `o.text` (any word as a field name), `type_of` gives `object`. Objects can't be changed yet. |
+| Operators         | `%` remainder (same precedence as `*` and `/`) and compound assignment statements `+=`, `-=`, `*=`, `/=`. |
+| Fragment          | `fragment() { ... }` renders its children with no wrapper tag, so a function can return several sibling elements. |
+| Named arguments   | Parameter defaults `function f(a, b = 1)` and named arguments `f(1, b = 2)`, with errors for unknown, repeated, and missing arguments. |

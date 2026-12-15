@@ -1,0 +1,16 @@
+Token { token_type: Identifier, lexeme: "x", line: 1 }
+Token { token_type: PlusEqual, lexeme: "+=", line: 1 }
+Token { token_type: Number, lexeme: "1", line: 1 }
+Token { token_type: MinusEqual, lexeme: "-=", line: 1 }
+Token { token_type: Number, lexeme: "2", line: 1 }
+Token { token_type: StarEqual, lexeme: "*=", line: 1 }
+Token { token_type: Number, lexeme: "3", line: 1 }
+Token { token_type: SlashEqual, lexeme: "/=", line: 1 }
+Token { token_type: Number, lexeme: "4", line: 1 }
+Token { token_type: Percent, lexeme: "%", line: 1 }
+Token { token_type: Number, lexeme: "5", line: 1 }
+Token { token_type: Plus, lexeme: "+", line: 2 }
+Token { token_type: Equal, lexeme: "=", line: 2 }
+Token { token_type: Minus, lexeme: "-", line: 2 }
+Token { token_type: Equal, lexeme: "=", line: 2 }
+Token { token_type: Eof, lexeme: "", line: 3 }

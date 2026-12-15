@@ -1,7 +1,7 @@
 // Tree-walking evaluator: walks an Expr and produces a runtime Value.
 // Post-order traversal: each node evaluates its children before itself.
 use crate::ast::{Array, Expr, Object, Value};
-use crate::environment::Environment;
+use crate::environment::{Environment, NamedValue};
 use crate::errors::{RuntimeError, RuntimeErrorKind};
 use crate::token_types::{Token, TokenType};
 
@@ -63,6 +63,7 @@ impl Environment {
             Expr::Call {
                 callee,
                 arguments,
+                named,
                 line,
             } => {
                 let callee = self.evaluate(callee)?;
@@ -70,7 +71,17 @@ impl Environment {
                 for argument in arguments {
                     args.push(self.evaluate(argument)?);
                 }
-                self.call(callee, args, *line)
+                // named arguments follow the positional ones in the source,
+                // so this keeps left-to-right order
+                let mut named_values = Vec::with_capacity(named.len());
+                for argument in named {
+                    named_values.push(NamedValue {
+                        name: argument.name.clone(),
+                        value: self.evaluate(&argument.value)?,
+                        line: argument.line,
+                    });
+                }
+                self.call(callee, args, named_values, *line)
             }
             // items left to right, then one new array holding them
             Expr::Array { elements, .. } => {
@@ -202,6 +213,12 @@ impl Environment {
             TokenType::Slash => {
                 let (a, b) = number_operands(operator, &left, &right)?;
                 Ok(Value::Number(a / b)) // a / 0 yields inf (IEEE 754)
+            }
+            // remainder with the sign of the left side, as in JavaScript:
+            // -7 % 3 is -1; x % 0 is NaN
+            TokenType::Percent => {
+                let (a, b) = number_operands(operator, &left, &right)?;
+                Ok(Value::Number(a % b))
             }
             TokenType::Caret => {
                 let (a, b) = number_operands(operator, &left, &right)?;

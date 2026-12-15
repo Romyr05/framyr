@@ -1,0 +1,5 @@
+function card(title, tint = "blue") {
+  return "${title}:${tint}"
+}
+print(card("A"))          # expect: A:blue
+print(card("A", "red"))   # expect: A:red

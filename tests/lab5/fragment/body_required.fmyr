@@ -1,0 +1,1 @@
+fragment()   # expect error: Expected '{' to start element body

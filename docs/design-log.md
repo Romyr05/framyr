@@ -45,6 +45,91 @@ nested arrays (arrays inside objects and the other way round).
 
 ---
 
+## 2026-12-11: Named arguments with defaults (Phase 0)
+
+**Decided by:** Romyr asked for the recommended options to be built (branch
+`feat/named-arguments`); not yet reviewed item by item. **Team status:**
+proposed until d3nzus agrees.
+
+| Question | Decision | Why |
+|---|---|---|
+| Default syntax | `function f(a, b = 1)` | Same `name = value` shape as attributes and named arguments |
+| When a default runs | At each call that leaves the parameter out, in the call's scope, so it sees earlier parameters | Same as JavaScript. A default evaluated once at definition would be shared between calls |
+| Default order | After one default, every later parameter needs one | A positional call then fills parameters left to right with no gaps |
+| Named arguments | `f(1, b = 2)`: positional first, then named | Like element attributes; no ambiguity about which positional goes where |
+| Errors | Unknown name, given twice, missing: runtime. Repeated name in one call, positional after named, required after default: syntax | Only the runtime knows which function is called; the rest is visible in the source |
+| Natives | No named arguments | Natives have no parameter names |
+
+### Rejected, and why
+
+| Option | Why not |
+|---|---|
+| Defaults evaluated once, at definition (Python) | A default array or object would be shared between calls |
+| Required parameters after defaults (JavaScript allows it) | Callers would have to pass `null` to reach a later required one |
+
+### Still open
+
+- [ ] d3nzus agrees on the choices above
+- [ ] Attribute keywords (`color`, `width`, `id`, ...) can't be parameter names, so a component function can't offer `color = ...` the way elements do. Allow them as contextual names?
+- [ ] How named arguments compile into JS handlers later (an options object, or positional after resolving)
+
+---
+
+## 2026-12-11: `fragment` (Phase 0)
+
+**Decided by:** Romyr asked for the recommended options to be built (branch
+`feat/fragment`); not yet reviewed item by item. **Team status:** proposed
+until d3nzus agrees.
+
+| Question | Decision | Why |
+|---|---|---|
+| Syntax | `fragment() { ... }`, not `fragment { ... }` as written in #132 | Every element is written with `()` today. Whether `()` becomes optional for all elements is #117, still open; if it does, `fragment { }` follows for free |
+| Attributes | None (`id`, `class`, styles, events are syntax errors) | Attributes need a tag to land on, and a fragment has none |
+| Output | Children inserted in place, text escaped, CSS to `<head>`, JS to the end of `<body>` | Same rules as every element body; the generator's existing tag-less path already does this |
+| Body | Required; it is a scope | Same as `div` |
+
+### Rejected, and why
+
+| Option | Why not |
+|---|---|
+| `fragment { ... }` with no parentheses | Would be the only element without `()`; the general question is #117 |
+| Returning an array of components instead | Arrays as children print as text today (#143); a fragment works without arrays |
+
+### Still open
+
+- [ ] d3nzus agrees on the choices above
+- [ ] Optional `()` for all elements (#117)
+
+---
+
+## 2026-12-11: `%` and compound assignment (Phase 0)
+
+**Decided by:** Romyr asked for the recommended options to be built (branch
+`feat/remainder-compound-assign`); not yet reviewed item by item. **Team
+status:** proposed until d3nzus agrees.
+
+| Question | Decision | Why |
+|---|---|---|
+| `%` meaning | Remainder with the sign of the left side; `x % 0` is `NaN` | Same as JavaScript (`f64 %` in Rust gives the same result), so compiled islands agree |
+| `%` precedence | Same level as `*` and `/`, left-associative | Same as JavaScript and most languages |
+| Compound forms | `+=`, `-=`, `*=`, `/=` (the list in #132); no `%=` | Only what the issue asks for |
+| How `x += e` works | The parser stores it as `x = x + e` | Const check, undefined-name error, type errors, and the fast string append are reused with no new runtime code |
+| Statement or expression | Statement, like `=` | Assignment is already a statement by decision (Lab 4) |
+
+### Rejected, and why
+
+| Option | Why not |
+|---|---|
+| A separate `CompoundAssign` statement node | Would repeat the const check and the append fast path |
+| `%` as floored modulo (Python: `-7 % 3` is `2`) | Would disagree with the compiled JS |
+
+### Still open
+
+- [ ] d3nzus agrees on the choices above
+- [ ] `%=`, and `a[i] += 1` once arrays can be changed
+
+---
+
 ## 2026-12-11: Arrays and `for` (Phase 0, milestone 0a)
 
 **Decided by:** Romyr asked for the recommended options below to be built
@@ -81,6 +166,7 @@ other #132 tasks (objects, `%`, compound assignment, modules, stdlib,
 - [ ] Array mutation syntax and semantics (`a[i] = x`, `push`) with deep reactivity (1b)
 - [ ] An array of components used directly as a child prints as escaped text; render each item instead (like React)?
 - [ ] Element names such as `item` and `text` are keywords, so they can't be loop variables
+
 
 ---
 

@@ -159,3 +159,33 @@
 4. A non-object or a missing field is a runtime error, not `null`.
 5. `==` on objects is identity, like arrays. Objects print as `{text: "milk", done: false}`; `type_of` gives `object`.
 6. Objects can't be changed yet (no `o.a = x`).
+
+### Remainder and compound assignment (Phase 0)
+1. Added `%`, the remainder, at the same precedence as `*` and `/`. The sign follows the left side, as in JavaScript: `-7 % 3` is `-1`; `5 % 0` is `NaN`. Before, `%` was an unexpected character. (#132)
+2. Added `+=`, `-=`, `*=`, `/=` as assignment statements. The parser stores `x += e` as `x = x + e`, so the const check, the type checks, and the in-place string append all apply unchanged.
+    ```
+    let total = 0
+    total += 5
+    ```
+3. Like `=`, they are statements, not expressions: `let y = (x += 1)` and `a += b += 1` are syntax errors.
+4. `--parse` shows the stored form: `x += 1` prints as `(= x (+ x 1.0))`.
+
+### fragment (Phase 0)
+1. Added `fragment() { ... }`: renders its children with no wrapper tag, so a function can return several siblings. (#132)
+    ```
+    function header(title) {
+      return fragment() {
+        text() { title }
+        par() { "subtitle" }
+      }
+    }
+    ```
+2. Written with `()` like every other element, and the body is required. It takes no attributes.
+3. `fragment` is a keyword now, so it can't be a variable name.
+
+### Named arguments with defaults (Phase 0)
+1. Parameters can have defaults: `function card(title, tint = "blue")`. A default is evaluated at each call that leaves the parameter out, and can use earlier parameters. (#132)
+2. After a parameter with a default, every later one needs one too.
+3. Calls can name arguments after the positional ones: `card("A", tint = "green")`, `card(tint = "x", title = "C")`.
+4. New errors: `Unknown argument 'z'.`, `Argument 'a' given twice.`, `Missing argument 'a'.`, `print() does not take named arguments.` (runtime); `Duplicate argument 'a'.`, `Positional arguments must come before named arguments.`, `Parameter 'b' needs a default value because an earlier one has one.` (syntax).
+5. A function with defaults reports a range: `Expected 1 to 2 arguments but got 3.` Without defaults the message is unchanged.

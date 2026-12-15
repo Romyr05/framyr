@@ -1,0 +1,7 @@
+# CSS still goes to <head> and JavaScript to the end of <body>
+let f = fragment() {
+  style() { "p { color: red; }" }
+  par() { "x" }
+  script() { "go()" }
+}
+div() { f }   # expect: <!DOCTYPE html><html lang="en"><head><style>p { color: red; }</style></head><body><div><p>x</p></div><script>go()</script></body></html>

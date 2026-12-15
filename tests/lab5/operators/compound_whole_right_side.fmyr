@@ -1,0 +1,4 @@
+# the whole right side is one operand: x *= 1 + 2 is x = x * (1 + 2)
+let x = 2
+x *= 1 + 2
+print(x)   # expect: 6
