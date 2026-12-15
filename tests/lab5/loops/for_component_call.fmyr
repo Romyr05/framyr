@@ -1,0 +1,8 @@
+# a call that returns a component adds it to the page, once per item, in order
+function card(t) { return par() { t.name } }
+let items = [{ name: "a" }, { name: "b" }]
+div() {
+  "start"
+  for (p in items) { card(p) }
+  "end"
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div>start<p>a</p><p>b</p>end</div></body></html>

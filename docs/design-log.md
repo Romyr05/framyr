@@ -25,6 +25,7 @@ not built.
 | Equality, sharing, mutation | Identity `==`, shared through `Rc`, no `o.a = x` yet | Same as arrays (see the 0a entry); mutation is designed with deep reactivity |
 | Printing | `{text: "milk", done: false}`, names bare, in source order | Close to how JavaScript shows objects |
 | Object as a statement | Syntax error inside any `{ }` body; still allowed at top level, where the REPL prints it | A `{` there is almost always a misplaced body. Decided by Romyr after d3nzus's review of #147 |
+| Components in `if`/`while`/`for` bodies | A bare expression that gives a component is added to the enclosing element; other values are discarded as before | `for (p in items) { card(p) }` is the natural way to build a page from data. Decided by Romyr after d3nzus's review of #147 |
 
 Stacked on #143 because printing shares the explicit stack that prints
 nested arrays (arrays inside objects and the other way round).
@@ -35,6 +36,7 @@ nested arrays (arrays inside objects and the other way round).
 |---|---|
 | `{ name = value }` (like attributes and named arguments) | #141 and JavaScript use `:`; the island compiler emits objects as JS |
 | Indexing objects by string, `o["name"]` | Not needed yet; would make the index rules depend on the value's type |
+| `yield`/`emit` to add a component from a loop | A new keyword for what a direct child of an element already does without one |
 
 ### Still open
 
@@ -42,7 +44,6 @@ nested arrays (arrays inside objects and the other way round).
 - [ ] `"${t.text}"`: interpolation takes only a variable name (#102 rule); allow field paths?
 - [ ] String keys, computed keys, iterating over fields
 - [ ] Mutation (`o.a = x`) with deep reactivity (1b)
-- [ ] `for (p in items) { card(p) }` renders nothing: a bare call in a loop or `if` body inside an element adds nothing to the HTML (#98 rule), even when it returns a component. Add component values there, like React? (Found while writing `examples/data-page.fmyr`, which writes its cards inline instead.)
 
 ---
 

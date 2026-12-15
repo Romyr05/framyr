@@ -1,0 +1,8 @@
+# objects still work in a body wherever a value is expected
+function card(t) { return par() { t.name } }
+div() {
+  let o = { name: "a" }
+  card(o)
+  card({ name: "b" })
+  for (t in [{ name: "c" }]) { card(t) }
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><p>a</p><p>b</p><p>c</p></div></body></html>

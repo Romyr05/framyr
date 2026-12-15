@@ -28,6 +28,15 @@ function total_stars(items) {
   return sum
 }
 
+# one project as a card; the loop below adds one to the page per project
+function card(project) {
+  return div(class = "card", padding = 12, border = "1px solid #ccc") {
+    text() { project.name }
+    par() { project.about }
+    par(color = "gray") { "Stars: " + to_string(project.stars) }
+  }
+}
+
 let page = div(padding = 16) {
   row(gap = 12) {
     for (link in links) {
@@ -36,15 +45,7 @@ let page = div(padding = 16) {
   }
   text() { "Projects" }
   grid(columns = 3, gap = 8) {
-    # one card per project. The card is written here, not returned by a
-    # function: a bare call in a loop body adds nothing to the page (#98 rule)
-    for (project in projects) {
-      div(class = "card", padding = 12, border = "1px solid #ccc") {
-        text() { project.name }
-        par() { project.about }
-        par(color = "gray") { "Stars: " + to_string(project.stars) }
-      }
-    }
+    for (project in projects) { card(project) }
   }
   par() { "Total stars: " + to_string(total_stars(projects)) }
   text() { "Skills" }

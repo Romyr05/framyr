@@ -1,0 +1,9 @@
+# a bare component inside a function is discarded, even when the call runs in
+# a branch of an element body: only the returned value reaches the page
+function card(t) {
+  if (true) { make("leak") }
+  make("leak")
+  return make(t)
+}
+function make(t) { return par() { t } }
+div() { if (true) { card("ok") } }   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><p>ok</p></div></body></html>

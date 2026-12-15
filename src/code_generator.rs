@@ -90,7 +90,10 @@ fn append_raw_children(
     env: &mut Environment,
 ) -> Result<(), RuntimeError> {
     let name = element_name(element.kind);
-    env.in_new_scope(|env| {
+    // Hide the outer element bodies: a component in an if/while here must not
+    // be added to the HTML around the script. Put back even after an error.
+    let outputs = std::mem::take(&mut env.outputs);
+    let result = env.in_new_scope(|env| {
         let mut wrote_expression = false;
         for child in &element.children {
             match child {
@@ -127,7 +130,9 @@ fn append_raw_children(
             }
         }
         Ok(())
-    })
+    });
+    env.outputs = outputs;
+    result
 }
 
 // The JavaScript or CSS text of a script/style element: the linked file when

@@ -254,6 +254,18 @@ impl Environment {
             TopLevel::Expr(expr) => {
                 let value = self.evaluate(expr)?;
 
+                // In an if/while/for inside an element body, a component is
+                // added to that body, like an element written there (#147).
+                // Any other value is still discarded.
+                if value.is_markup()
+                    && let Some(out) = self.outputs.last_mut()
+                {
+                    if let Ok(markup) = value.into_markup() {
+                        out.append_shared(&markup);
+                    }
+                    return Ok(Flow::Continue);
+                }
+
                 // print(5) shows 5, not 5 followed by null
                 if print_values && !is_silent_call(expr, &value) {
                     self.write_line(&stringify(&value));
@@ -490,7 +502,10 @@ impl Environment {
             slots[index] = Some(argument.value);
         }
         let scope = Scope::child_of(&function.closure);
-        self.in_scope(scope, |env| {
+        // The caller's element bodies are hidden while the function runs: only
+        // its returned value can reach the page. Put back even after an error.
+        let outputs = std::mem::take(&mut self.outputs);
+        let result = self.in_scope(scope, |env| {
             for (param, slot) in params.iter().zip(slots) {
                 let value = match (slot, &param.default) {
                     (Some(value), _) => value,
@@ -517,7 +532,9 @@ impl Environment {
             }
             // a body that ends without return gives null
             Ok(Value::Nil)
-        })
+        });
+        self.outputs = outputs;
+        result
     }
 
     // Bind `name` in the current scope only. It doesn't check the outer scopes,

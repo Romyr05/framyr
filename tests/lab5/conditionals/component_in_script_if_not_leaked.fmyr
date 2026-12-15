@@ -1,0 +1,10 @@
+# a script body is not an HTML parent, so a component in its if adds nothing
+let p = par() { "leak" }
+div() {
+  if (true) {
+    script() {
+      if (true) { p }
+      "go()"
+    }
+  }
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div></div><script>go()</script></body></html>

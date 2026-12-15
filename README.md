@@ -733,7 +733,7 @@ Global bindings last for the run or session. Body-local storage usually lasts fo
 - `for (name in array) { ... }`: runs the body once per item, in order. The array is evaluated once, before the first item; anything else is `for can only loop over arrays.` (exit 70). Each item gets a fresh scope holding `name`, so a closure made in the body keeps its own item, and `name` is gone after the loop
 - Bodies: each branch and iteration is a fresh scope, so a `let` inside a loop is new every time and gone after the loop
 - Elements in branches and loops: inside an element body, an element in an `if`/`while`/`for` adds its HTML at that position, once per iteration for a loop. At top level it prints its page like any top-level element
-- Bare expressions in a branch or loop body (such as `"text"`) are evaluated but add nothing to the HTML; wrap text in an element
+- Components in branches and loops: inside an element body, a bare expression that gives a component, such as `card(item)`, is added the same way. Any other value (such as `"text"`) is evaluated but adds nothing to the HTML; wrap text in an element. A bare component inside a function body is discarded; only the returned value can reach the page
 
   ```text
   div() {

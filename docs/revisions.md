@@ -160,6 +160,7 @@
 5. `==` on objects is identity, like arrays. Objects print as `{text: "milk", done: false}`; `type_of` gives `object`.
 6. Objects can't be changed yet (no `o.a = x`).
 7. A statement inside a `{ }` body can't start with an object: `An object can't be a statement in a body.`
+8. Inside an element body, a bare expression in an `if`/`while`/`for` that gives a component is now added to the page, so `for (p in items) { card(p) }` works. Before, it was discarded. Other values are still discarded, and so is a bare component inside a function body.
 
 ### Remainder and compound assignment (Phase 0)
 1. Added `%`, the remainder, at the same precedence as `*` and `/`. The sign follows the left side, as in JavaScript: `-7 % 3` is `-1`; `5 % 0` is `NaN`. Before, `%` was an unexpected character. (#132)
