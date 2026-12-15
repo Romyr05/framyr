@@ -1,0 +1,5 @@
+function card(t) { return par() { t } }
+div() {
+  if (true) { card("yes") } else { card("no") }
+  if (false) { card("yes") } else { card("no") }
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><p>yes</p><p>no</p></div></body></html>

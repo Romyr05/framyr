@@ -95,6 +95,7 @@ impl<'a> Tokenizer<'a> {
             '/' => Some(TokenType::Slash),
             '%' => Some(TokenType::Percent),
             '.' => Some(TokenType::Dot),
+            ':' => Some(TokenType::Colon),
             '^' => Some(TokenType::Caret),
             _ => None,
         }

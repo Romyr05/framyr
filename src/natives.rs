@@ -82,5 +82,6 @@ pub fn type_name(value: &Value) -> &'static str {
         Value::Script(_) => "script",
         Value::Function(_) | Value::Native(_) => "function",
         Value::Array(_) => "array",
+        Value::Object(_) => "object",
     }
 }

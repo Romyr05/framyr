@@ -1,0 +1,9 @@
+let todos = [
+  { text: "milk", done: false },
+  { text: "eggs", done: true }
+]
+for (t in todos) {
+  print(t.text)   # expect: milk
+                  # expect: eggs
+}
+print(todos[1].done)   # expect: true

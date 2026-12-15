@@ -1,0 +1,9 @@
+# a component held in a variable is added too, not only a call
+let line = par() { "x" }
+let i = 0
+div() {
+  while (i < 2) {
+    line
+    i += 1
+  }
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><p>x</p><p>x</p></div></body></html>

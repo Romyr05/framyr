@@ -1,0 +1,2 @@
+print(type_of({}))              # expect: object
+print(to_string({ a: "x" }))    # expect: {a: "x"}

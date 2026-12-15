@@ -1,0 +1,5 @@
+div() {
+  for (x in [1]) {
+    { a: x }   # expect error: An object can't be a statement in a body.
+  }
+}

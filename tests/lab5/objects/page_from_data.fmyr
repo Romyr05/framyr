@@ -1,0 +1,6 @@
+let links = [{ label: "Home", href: "#home" }, { label: "About", href: "#about" }]
+div() {
+  for (link in links) {
+    par(id = link.href) { link.label }
+  }
+}   # expect: <!DOCTYPE html><html lang="en"><head></head><body><div><p id="#home">Home</p><p id="#about">About</p></div></body></html>
